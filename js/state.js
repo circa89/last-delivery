@@ -25,12 +25,12 @@ function walkPt(minD,maxD){for(let n=0;n<30;n++){const bl=pick(blocks),s=Math.fl
   if(bl.park||bl.type==='plaza'){x=bl.x+rnd(10,w-10);y=bl.y+rnd(10,h-10)}else if(s===0){x=bl.x+al;y=bl.y+of}else if(s===1){x=bl.x+al;y=bl.y+h-of}else if(s===2){x=bl.x+of;y=bl.y+al}else{x=bl.x+w-of;y=bl.y+al}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD&&!inB(x,y))return{x,y}}return null}
 
-function reset(full){
+function reset(full){room=null;document.body.classList.remove('inroom');
  const vy=RY[4]+RWY[4]/2+laneOff(0),vx=RX[4]+RWX[4]+90,old=P;
  P={x:vx,y:vy+34,a:-Math.PI/2,hp:100,ar:0,car:null,wpn:['fists','pistol'],wi:1,ammo:{pistol:full?48:24,smg:0,shotgun:0,rocket:0},thr:{grenade:full?2:0,molotov:full?1:0},tk:'grenade',tcd:0,cd:0,hid:0,still:0,robT:0,hurtT:0,wob:0,moving:0,eff:{},
   fit:!full&&old?old.fit:-1,owned:!full&&old?old.owned:[],inv:!full&&old?old.inv:{},lastShot:-99,unseenT:99};
  cars=[mkCar(vx,vy,0,{drv:null,van:1,col:'#f4efe6',hp:140})];peds=[];bul=[];nades=[];fx=[];drops=[];fires=[];pendXp=[];heli=null;heliCD=0;flocks=[];heat=0;lastCrime=-99;
- if(full){dec=[];cash=150;kills=0;copKills=0;won=false;t=0;spots.forEach(s=>s.cd=0);mkItems();M.i=0;M.active=null;M.tg=null}
+ if(full){PFOUND=new Set();P.scan=0;dec=[];cash=150;kills=0;copKills=0;won=false;t=0;spots.forEach(s=>s.cd=0);mkItems();M.i=0;M.active=null;M.tg=null}
  for(let n=0;n<30;n++){const q=walkPt(60,800);if(q)peds.push(mkPed(q.x,q.y,{beh:pick(['walk','walk','walk','idle','phone','jog'])}))}
  for(let n=0;n<12;n++){const q=roadPt(160,900);if(q&&clearAt(q.x,q.y))cars.push(mkCar(q.x,q.y,q.a,{v:2.5}))}
  for(const bl of blocks){for(const st of bl.stalls)if(Math.random()<(bl.type==='mall'?.55:.42))cars.push(mkCar(st.x,st.y,st.a,{drv:null,parked:1}));for(const st of bl.dstalls||[])cars.push(mkCar(st.x,st.y,st.a,{drv:null,parked:1}))}

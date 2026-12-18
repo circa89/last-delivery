@@ -89,7 +89,7 @@ function fire(){const w=curW(),d=WD[w];if(P.cd>0)return;
  snd(w,ox,oy);panicAt(ox,oy,420);shake=Math.max(shake,w==='shotgun'||w==='rocket'?5:1.5);
  if(copsNear(ox,oy,350)&&stars()===0)crimeNow(1)}
 
-function toggleCar(){if(mode!=='play')return;
+function toggleCar(){if(mode!=='play'||room)return;
  if(P.car){const c=P.car;let ok=0;for(const s of[1,-1]){const q={x:c.x-Math.sin(c.a)*(c.wid/2+12)*s,y:c.y+Math.cos(c.a)*(c.wid/2+12)*s};if(!inB(q.x,q.y)){P.x=q.x;P.y=q.y;ok=1;break}}if(!ok){P.x=c.x;P.y=c.y}solid(P,9);c.drv=null;P.car=null;return}
  let best=null,bd=1e9;for(const c of cars){if(c.wreck||c.drv==='block'||!inCar(c,P.x,P.y,22))continue;const d=hyp(c.x-P.x,c.y-P.y);if(d<bd){bd=d;best=c}}
  if(!best){toast('No ride nearby');return}
@@ -102,7 +102,7 @@ function toggleCar(){if(mode!=='play')return;
 // ---------- throwables
 let nades=[];
 function cycleThrow(){if(mode!=='play')return;const o=P.tk==='grenade'?'molotov':'grenade';if(P.thr[o]>0||!(P.thr[P.tk]>0)){P.tk=o;toast(o==='grenade'?'Grenades':'Molotovs')}lastH=''}
-function throwIt(){if(mode!=='play'||P.tcd>0)return;let k=P.tk;if(!(P.thr[k]>0)){const o=k==='grenade'?'molotov':'grenade';if(P.thr[o]>0)P.tk=k=o;else{toast('Nothing to throw');return}}
+function throwIt(){if(room){toast('Not in here');return}if(mode!=='play'||P.tcd>0)return;let k=P.tk;if(!(P.thr[k]>0)){const o=k==='grenade'?'molotov':'grenade';if(P.thr[o]>0)P.tk=k=o;else{toast('Nothing to throw');return}}
  P.tcd=.6;P.thr[k]--;lastH='';const src=P.car||P,fa=P.car?P.car.a:P.a;let tg=aim(src.x,src.y,fa,280,P.car?1.2:0),tx,ty;
  if(tg&&tg!==heli){tx=tg.x;ty=tg.y}else{const d=170;tx=src.x+Math.cos(fa)*d;ty=src.y+Math.sin(fa)*d}
  if(!P.car&&tg)P.a=Math.atan2(ty-P.y,tx-P.x);const dist=hyp(tx-src.x,ty-src.y),T=clamp(dist/260,.35,.75);

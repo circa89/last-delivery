@@ -103,6 +103,7 @@ function renderPhone(){let h='<div class="ph"><h2>Phone</h2><p>Jobs from people 
  else if(MIS[M.i]){const m=MIS[M.i];h+='<div class="job"><img alt="" src="'+PORT[m.who]+'"><div><b>'+WHO[m.who]+': '+m.t+'</b><span>'+m.brief+'</span><em>Pays $'+m.pay.toLocaleString()+'</em></div></div><button class="hot" data-m="'+M.i+'">Take the job</button>'}
  else h+='<p class="empty">No new jobs. You\'re retired, Dale. The city is still yours.</p>';
  h+='<h3>Contacts</h3><div class="cts">'+['rita','marco','penske'].map(w=>'<div><img alt="" src="'+PORT[w]+'"><span>'+WHO[w]+'</span></div>').join('')+'</div>';
+ h+='<h3>Lost parcels</h3><p class="small2">'+PFOUND.size+' of '+PARCELS.length+' found. Parcelpal boxes that fell off the trucks are hidden in alleys, parks, yards and lots. Every 10th pays a bonus.'+(P.scan?' Your scanner shows nearby ones on the minimap.':' A parcel scanner from the Cell Shack shows them on the minimap.')+'</p>';
  h+='<p class="small2">Story progress: '+Math.min(M.i,MIS.length)+' of '+MIS.length+' jobs done.</p></div><div class="pf"><button class="ghost2" data-x="1">Close</button></div>';$('pbody').innerHTML=h}
 function openPause(){if(mode!=='play')return;mode='menu';inp.fire=0;joy=null;$('panel').dataset.kind='pause';renderPause();$('panel').hidden=false}
 function renderPause(){$('pbody').innerHTML='<div class="ph"><h2>Paused</h2><p>Your progress saves automatically.</p><b class="pc">$'+cash.toLocaleString()+'</b></div><div class="pl">'+

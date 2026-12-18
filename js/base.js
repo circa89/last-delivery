@@ -15,12 +15,16 @@ const RWX=Array.from({length:N+1},(_,q)=>AVX.has(q)?160:80),RWY=Array.from({leng
 const nLanes=w=>w>=150?2:1,laneOff=l=>(l+.5)*LW;
 const VNAME=['Beach Dr','Gull St','Ashby Ave','Cooper St','Linden St','Grand Ave','Foundry St','Orchard St','Harbor Blvd','Quarry St','East End Rd'];
 const HNAME=['North Shore Rd','Pine St','Elm St','Kessler Ave','Union St','Mill St','Ashby Canal','Dock St','Market Blvd','Cedar St','Pier Rd'];
+// Port Ashby is the same city every time you play (fixed seed), so collectibles and businesses stay put
+const CITY_SEED=1797;const _mrand=Math.random;{let a=CITY_SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}}
 const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*320/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*320-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs);const sx=RWX.reduce((p,q)=>p+q,0),sy=RWY.reduce((p,q)=>p+q,0);BHs[N-1]+=sx-sy}
 const RX=[0],RY=[0];for(let i=0;i<N;i++){RX.push(RX[i]+RWX[i]+BWs[i]);RY.push(RY[i]+RWY[i]+BHs[i])}
 const WS=RX[N]+RWX[N];
 const CXL=new Int16Array(Math.ceil(WS/8)+2).fill(N),CYL=new Int16Array(Math.ceil(WS/8)+2).fill(N);
 for(let i=0;i<N;i++){for(let x=RX[i];x<RX[i+1];x+=8)CXL[x>>3]=i;for(let y=RY[i];y<RY[i+1];y+=8)CYL[y>>3]=i}
 const cxOf=x=>CXL[clamp(x>>3,0,CXL.length-1)],cyOf=y=>CYL[clamp(y>>3,0,CYL.length-1)];
+const onRoad=(x,y)=>{const kx=cxOf(x),ky=cyOf(y);return x-RX[kx]<RWX[kx]||y-RY[ky]<RWY[ky]||x<0||y<0||x>WS||y>WS};
+
 
 // ---------- city
 const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];
@@ -112,6 +116,7 @@ function edgeSpot(b){const i=b.inn,o=11;
  const biz=blds.filter(b=>b.biz&&!b.ware&&!b.xp&&!b.mall),bySize=biz.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
  bySize.slice(0,3).forEach((b,k)=>{b.bank=1;b.h3=Math.max(b.h3,rnd(165,200));b.wall='#d8d2c4';b.col='#8a8f96';spots.push({...edgeSpot(b),b,n:BANKS[k],menu:'bank',val:[18000,30000],heat:12,need:4.5,cd:0})});
  const rest=bySize.slice(3).sort(()=>Math.random()-.5);rest.slice(9,13).forEach(b=>{b.thrift=1;thrifts.push({...edgeSpot(b),b,cd:0,n:'Thrift store',menu:'thrift'})});
+ const JEWEL=['Gold Coast Jewelers','Lakeshore Diamonds'];rest.slice(13).filter(b=>b.w*b.h>3200&&b.w*b.h<9000).slice(0,2).forEach((b,k)=>{b.shop=1;b.jewel=1;b.sname=JEWEL[k];b.wall='#2a2530';b.col='#4a4452';spots.push({...edgeSpot(b),b,n:JEWEL[k],menu:'jewel',val:[7000,12000],heat:14,need:4,cd:0})});
  rest.slice(0,9).forEach((b,k)=>{b.shop=1;b.sname=STORES[k][0];spots.push({...edgeSpot(b),b,n:STORES[k][0],menu:STORES[k][1],val:[1500,4000],heat:5,need:2.5,cd:0})});
  for(const bl of blocks)if(bl.mallB){const b=bl.mallB;b.shop=1;spots.push({x:b.x+b.w/2,y:b.y+b.h+11,side:'s',b,n:'MegaMart',menu:'mart',val:[3000,6000],heat:6,need:3,cd:0})}
  for(const bl of blocks)if(bl.gasDoor){const g=bl.gasDoor;g.b.shop=1;g.b.sname='Gas-N-Go';spots.push({x:g.x,y:g.y,side:'s',b:g.b,n:'Gas-N-Go',menu:'gas',val:[1200,3000],heat:5,need:2.5,cd:0})}
@@ -122,6 +127,16 @@ for(const al of alleys){const n=Math.random()<.3?1:0;for(let k=0;k<n;k++){for(le
 {const parks=blocks.filter(b=>b.park).sort(()=>Math.random()-.5),als=alleys.slice().sort(()=>Math.random()-.5);
  for(const b of parks.slice(0,2))dealers.push({x:b.x+b.w/2+30,y:b.y+b.h/2+30,n:'Street dealer',menu:'dealer'});
  for(const a of als.slice(0,2))dealers.push({x:a.x+a.w/2,y:a.y+a.h/2,n:'Street dealer',menu:'dealer'})}
+// ---------- lost parcels (collectibles): 50 Parcelpal boxes that fell off trucks, hidden in alleys, parks, back yards and lots
+const PARCELS=[];{const cand=[];
+ for(const al of alleys){for(let k=0;k<2;k++){const f=Math.random();cand.push(al.v?{x:al.x+al.w/2+rnd(-8,8),y:al.y+20+f*(al.h-40)}:{x:al.x+20+f*(al.w-40),y:al.y+al.h/2+rnd(-8,8)})}}
+ for(const bl of blocks){const i=bl.inn;if(bl.park||bl.type==='plaza'||bl.field)cand.push({x:i.x+rnd(10,i.w-10),y:i.y+rnd(10,i.h-10)});
+  if(bl.lots)for(const l of bl.lots)if(Math.random()<.35)cand.push({x:l.x+rnd(8,l.w-8),y:l.top?l.y+l.h-10:l.y+10});
+  if(bl.yard)cand.push({x:bl.yard.x+rnd(8,bl.yard.w-8),y:bl.yard.y+bl.yard.h-8});if(bl.site)cand.push({x:i.x+rnd(10,i.w-10),y:i.y+i.h-12})}
+ const ok=c=>!inB(c.x,c.y)&&!onRoad(c.x,c.y)&&!hides.some(h=>hyp(h.x-c.x,h.y-c.y)<26);
+ cand.sort(()=>Math.random()-.5);for(const c of cand){if(PARCELS.length>=50)break;if(!ok(c))continue;if(PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<300))continue;PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}
+ for(const c of cand){if(PARCELS.length>=50)break;if(ok(c)&&!PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<150))PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}}
+Math.random=_mrand;
 function inB(x,y){const L=grid[cxOf(x)+','+cyOf(y)];if(!L)return null;for(const b of L)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return b;return null}
 function solid(o,r){let hit=0;
  if(o.x<r){o.x=r;hit=1}if(o.y<r){o.y=r;hit=1}if(o.x>WS-r){o.x=WS-r;hit=1}if(o.y>WS-r){o.y=WS-r;hit=1}
@@ -141,4 +156,3 @@ function streetAt(x,y){const kx=cxOf(x),ky=cyOf(y),onV=x-RX[kx]<RWX[kx],onH=y-RY
  if(onV)return VNAME[kx];if(onH)return ky===KR?HNAME[KR]:HNAME[ky];
  const dw=x-(RX[kx]+RWX[kx]),de=RX[kx+1]-x,dn=y-(RY[ky]+RWY[ky]),ds=RY[ky+1]-y,m=Math.min(dw,de,dn,ds);
  return m===dw?VNAME[kx]:m===de?VNAME[kx+1]:m===dn?HNAME[ky]:HNAME[ky+1]}
-const onRoad=(x,y)=>{const kx=cxOf(x),ky=cyOf(y);return x-RX[kx]<RWX[kx]||y-RY[ky]<RWY[ky]||x<0||y<0||x>WS||y>WS};

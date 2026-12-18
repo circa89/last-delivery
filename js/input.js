@@ -10,9 +10,9 @@ fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fire=1;try{fb.setPo
 fb.addEventListener('pointerup',()=>inp.fire=0);fb.addEventListener('pointercancel',()=>inp.fire=0);
 $('car').addEventListener('pointerdown',e=>{e.preventDefault();toggleCar()});
 $('swap').addEventListener('pointerdown',e=>{e.preventDefault();swap(true)});
-$('act').addEventListener('click',()=>openShop(P.near));
+$('act').addEventListener('click',()=>doAct());
 {let hold=null,cyc=0;const tb2=$('thr');tb2.addEventListener('pointerdown',e=>{e.preventDefault();cyc=0;hold=setTimeout(()=>{cyc=1;cycleThrow()},450)});tb2.addEventListener('pointerup',()=>{clearTimeout(hold);if(!cyc)throwIt()});tb2.addEventListener('pointercancel',()=>clearTimeout(hold))}$('bagB').addEventListener('click',()=>openBag());$('phoneB').addEventListener('click',()=>openPhone());$('menuB').addEventListener('click',()=>openPause());
-addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR'&&P.near)openShop(P.near);if(e.code==='KeyB')openBag();if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR')doAct();if(e.code==='KeyB')openBag();if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;inp.fire=0;joy=null});
 function readInput(){let x=0,y=0;
@@ -41,7 +41,7 @@ function pollPad(dt){let g=null,ps=[];
   if(pr(1)&&!$('panel').hidden)closePanel();if(pr(9)&&!$('panel').hidden&&$('panel').dataset.kind==='pause')closePanel()}
  else{GP.fi=-1;
   if(mode==='cut'){if(pr(0))tapScene();if(pr(9)&&scene)$('skip').click()}
-  else if(mode==='play'){if(pr(0)&&P.near)openShop(P.near);if(pr(2))toggleCar();if(pr(3))swap(true);if(pr(4))openBag();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause()}}
+  else if(mode==='play'){if(pr(0))doAct();if(pr(2))toggleCar();if(pr(3))swap(true);if(pr(4))openBag();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause()}}
  GP.prev=g.buttons.map((_,i)=>b(i))}
 addEventListener('pointerdown',e=>{try{window.focus()}catch(_){}if(e.pointerType==='touch'||e.pointerType==='mouse')document.body.classList.remove('gpad')},true);
 addEventListener('gamepadconnected',()=>toast('Controller connected'));
