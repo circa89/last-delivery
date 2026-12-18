@@ -154,7 +154,8 @@ function drawRoom(dt){const rm=room,[,,wallC]=RSTYLE[rm.kind];
  if(rm.vault){const v=rm.vault;ctx.fillStyle='#4a4f58';ctx.fillRect(v.x-28,v.y-20,60,46);ctx.fillStyle='#9aa0a8';ctx.beginPath();ctx.arc(v.x,v.y,v.r,0,7);ctx.fill();ctx.strokeStyle='#5a5f68';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#3a3f48';ctx.lineWidth=2.5;for(let i=0;i<6;i++){const a=i*1.047+(P.rob&&rm.kind==='bank'?t*2:0);ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(v.x+Math.cos(a)*14,v.y+Math.sin(a)*14);ctx.stroke()}}
  // display cases
  for(const c of rm.cases){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(c.x+3,c.y+4,c.w,c.h);ctx.fillStyle=rm.kind==='jewel'?'#c9a24a':'#6b6f78';ctx.fillRect(c.x,c.y,c.w,c.h);ctx.fillStyle='#1b1820';ctx.fillRect(c.x+3,c.y+3,c.w-6,c.h-6);
-  if(c.loot>0)for(const it of c.items){const x=c.x+6+it[0]*(c.w-12),y=c.y+6+it[1]*(c.h-12);ctx.fillStyle=it[2];ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill();if(Math.sin(t*3+x)>.85){ctx.fillStyle='#fff';ctx.fillRect(x-.5,y-3,1,6);ctx.fillRect(x-3,y-.5,6,1)}}
+  if(c.loot>0){const n=c.items.length,vert=c.h>c.w,kinds=rm.kind==='pawn'?['watch','phone','ring','camera','chain','ring']:['ring','necklace','watch','earrings','bracelet','ring'];
+   c.items.forEach((it,k)=>{const f=(k+.5)/n,x=vert?c.x+c.w/2:c.x+8+f*(c.w-16),y=vert?c.y+8+f*(c.h-16):c.y+c.h/2;caseItem(kinds[k%kinds.length],x,y,it[2]);if(Math.sin(t*2.5+x*.7+y)>.93){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x+1.5,y-4,.8,4.5);ctx.fillRect(x-.5,y-2.2,4.5,.8)}})}
   if(!c.broken){ctx.fillStyle='rgba(170,215,255,.28)';ctx.fillRect(c.x+3,c.y+3,c.w-6,c.h-6);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(c.x+5,c.y+5,c.w*.3,2);if(c.hp<3){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(c.x+c.w*.4,c.y+c.h*.3);ctx.lineTo(c.x+c.w*.6,c.y+c.h*.7);ctx.lineTo(c.x+c.w*.3,c.y+c.h*.6);ctx.stroke()}}
   else{ctx.fillStyle='rgba(220,240,255,.7)';for(let i=0;i<7;i++){const x=c.x+((i*37)%100)/100*c.w,y=c.y+((i*61)%100)/100*c.h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4,y+2);ctx.lineTo(x+1,y+5);ctx.fill()}}}
  // counter and register
@@ -171,7 +172,7 @@ function drawRoom(dt){const rm=room,[,,wallC]=RSTYLE[rm.kind];
  for(const p of rm.people)if(p.dead)drawCorpse({x:p.x,y:p.y,a:p.da,col:p.col,skin:p.skin,hair:p.hair,cop:p.cop});
  for(const p of rm.people){if(p.dead)continue;const q=p.cower?Object.assign({},p,{moving:0}):p;drawPed(q,0);
   if(p.guard||p.cop){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle='#141414';ctx.fillRect(5,-1.4,9,2.8);ctx.restore()}
-  if(p.hands&&p.clerk){ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(p.x-6,p.y-6,2,0,7);ctx.arc(p.x+6,p.y-6,2,0,7);ctx.fill()}}
+}
  drawDale(P.x,P.y,P.a,P.moving,P.wob,P.run);
  ctx.lineCap='round';for(const s of rm.shots){ctx.strokeStyle=s.e?'rgba(255,170,90,'+(s.l/.08)+')':'rgba(255,240,170,'+(s.l/.08)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x0,s.y0);ctx.lineTo(s.x1,s.y1);ctx.stroke()}ctx.lineCap='butt';
  for(const f of rm.fx){ctx.globalAlpha=clamp(f.l/f.ml,0,1);ctx.fillStyle=f.c;ctx.fillRect(f.x-f.s/2,f.y-f.s/2,f.s,f.s)}ctx.globalAlpha=1;
@@ -201,3 +202,15 @@ function queueTick(rm,dt){if(rm.people.some(p=>p.gone))rm.people=rm.people.filte
  // fill gaps from the front: tellers first, then each slot pulls in the person behind it
  for(let s=0;s<rm.queue.length;s++){if(busy.has(s))continue;const nxt=L.filter(p=>p.qi>s&&!(p.qi<2)).sort((a,b)=>a.qi-b.qi)[0];if(!nxt||nxt.path.length)continue;if(nxt.qi!==99){const q=rm.queue[nxt.qi];if(hyp(q[0]-nxt.x,q[1]-nxt.y)>4)continue}if(nxt.qi!==99&&nxt.qi!==s+1&&!(s<2&&nxt.qi===2))continue;
   if(s<2&&nxt.qi!==2)continue;busy.delete(nxt.qi);if(nxt.qi===99){const last=Math.max(1,...L.filter(p=>p.qi<99).map(p=>p.qi));if(last+1>=rm.queue.length)continue;nxt.qi=last+1;for(let q=rm.queue.length-1;q>nxt.qi;q--)nxt.path.push([rm.queue[q][0],rm.queue[q][1]])}else{if(s<2)nxt.path=[[171,108]];nxt.qi=s}busy.add(nxt.qi)}}
+
+// display-case goods, drawn as the actual things on little velvet pads
+function caseItem(k,x,y,gem){const c=ctx,gold='#e3b84a',silver='#d4d6da';c.fillStyle=k==='phone'||k==='camera'?'#2b2f3a':'#4a1830';c.fillRect(x-5,y-5,10,10);c.fillStyle='rgba(255,255,255,.06)';c.fillRect(x-5,y-5,10,2);
+ c.lineWidth=1.1;
+ if(k==='ring'){c.strokeStyle=gold;c.beginPath();c.arc(x,y+.6,2.4,0,7);c.stroke();c.fillStyle=gem;c.beginPath();c.moveTo(x,y-3.6);c.lineTo(x+1.4,y-2);c.lineTo(x,y-.8);c.lineTo(x-1.4,y-2);c.fill()}
+ else if(k==='necklace'){c.strokeStyle=gold;c.setLineDash([1,1]);c.beginPath();c.moveTo(x-3.8,y-3.6);c.quadraticCurveTo(x,y+4.2,x+3.8,y-3.6);c.stroke();c.setLineDash([]);c.fillStyle=gem;c.beginPath();c.arc(x,y+1.6,1.3,0,7);c.fill()}
+ else if(k==='watch'){c.fillStyle='#3a2a20';c.fillRect(x-1.2,y-4.6,2.4,9.2);c.fillStyle=silver;c.beginPath();c.arc(x,y,2.6,0,7);c.fill();c.fillStyle='#1a1d24';c.beginPath();c.arc(x,y,1.8,0,7);c.fill();c.strokeStyle=silver;c.lineWidth=.5;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-1.4);c.moveTo(x,y);c.lineTo(x+1,y);c.stroke()}
+ else if(k==='earrings'){for(const o of[-1.8,1.8]){c.fillStyle=silver;c.beginPath();c.arc(x+o,y-1,.9,0,7);c.fill();c.fillStyle=gem;c.beginPath();c.arc(x+o,y+1.4,1.2,0,7);c.fill()}}
+ else if(k==='bracelet'){c.strokeStyle=silver;c.lineWidth=1.3;c.beginPath();c.ellipse(x,y,3.6,2.4,0,0,7);c.stroke();c.fillStyle=gem;c.fillRect(x-.6,y-3,1.2,1.2)}
+ else if(k==='chain'){c.strokeStyle=gold;c.lineWidth=1.4;c.setLineDash([1.4,.8]);c.beginPath();c.ellipse(x,y,3.4,3,0,0,7);c.stroke();c.setLineDash([])}
+ else if(k==='phone'){c.fillStyle='#111';rrect(c,x-2.4,y-4,4.8,8,1);c.fill();c.fillStyle='#3d5a80';c.fillRect(x-1.8,y-3.2,3.6,6)}
+ else if(k==='camera'){c.fillStyle='#1b1c20';c.fillRect(x-3.8,y-2.4,7.6,5);c.fillStyle='#2d2f36';c.fillRect(x-2.6,y-3.4,2.4,1.2);c.fillStyle='#5a6070';c.beginPath();c.arc(x+.6,y+.1,1.8,0,7);c.fill();c.fillStyle='#0a0b0e';c.beginPath();c.arc(x+.6,y+.1,1,0,7);c.fill()}}

@@ -50,7 +50,7 @@ function npcDrive(c,k){if(c.dg){diagDrive(c,k);return}let want=c.panic>0?5.2:c.b
    // someone loitering in the road: after a few seconds (and a honk) they step back onto the sidewalk
    if(c.pb===p)c.pbt+=k/60;else{c.pb=p;c.pbt=0}if(c.pbt>3&&!p.cop&&!p.cross&&!p.moving){if(c.pbt<3.1)horn(c.x,c.y);if(c.pbt>4.5){p.beh='walk';p.blk=null;attachRing(p);c.pbt=0}}break}
   if(want&&chk(P.car||P))want=0;
-  if(want&&!c.turn){const pos=hor?c.x:c.y,arr=hor?RX:RY;let bq=-1,bd=1e9;for(let q=0;q<=N;q++){const edge=dir>0?arr[q]-27:arr[q]+(hor?RWX:RWY)[q]+27,d=(edge-pos)*dir-c.len/2;if(d>-2&&d<bd){bd=d;bq=q}}
+  if(want&&!c.turn){const pos=hor?c.x:c.y,arr=hor?RX:RY,oth=hor?cyOf(c.y):cxOf(c.x),arm=hor?(dir>0?'w':'e'):(dir>0?'n':'s');let bq=-1,bd=1e9;for(let q=0;q<=N;q++){const sb=oth>=0&&oth<=N?armBack(hor?q:oth,hor?oth:q,arm):0,edge=dir>0?arr[q]-27-sb:arr[q]+(hor?RWX:RWY)[q]+27+sb,d=(edge-pos)*dir-c.len/2;if(d>-2&&d<bd){bd=d;bq=q}}
    if(bq>=0&&bd<60){const other=hor?cyOf(c.y):cxOf(c.x),s=lightOf(hor?bq:other,hor?other:bq,hor);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3)){want=Math.min(want,bd<4?0:(bd-4)*.07);c.redW=1}}}}
  c.v+=clamp(want-c.v,-.25*k,.08*k);unstick(c,k);
  const kx=cxOf(c.x),ky=cyOf(c.y);

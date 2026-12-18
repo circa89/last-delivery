@@ -46,6 +46,13 @@ const _dcl=new Map();function diagClear(i,j,ux,uy){const key=i+','+j+','+Math.si
  const nx=RX[i]+RWX[i]/2,ny=RY[j]+RWY[j]/2,sx=Math.sign(ux),sy=Math.sign(uy),cx=nx-sx*RWX[i]/2,cy=ny-sy*RWY[j]/2;let r=120;
  for(let s=0;s<400;s++){let ok=true;for(const k of[-1,1]){const x=nx-ux*s-uy*k*DW/2,y=ny-uy*s+ux*k*DW/2;if((cx-x)*sx<0||(cy-y)*sy<0){ok=false;break}}if(ok){r=s;break}}_dcl.set(key,r);return r}
 const diagStop=(i,j,ux,uy)=>diagClear(i,j,ux,uy)+26;
+// Where a diagonal eats a junction corner, that arm's crosswalk (and its stop bar) is set back until it lands on real pavement.
+const _arm=new Map();function armBack(i,j,arm){const key=i+','+j+arm;if(_arm.has(key))return _arm.get(key);let last=-1;
+ if(NDIAG[i*(N+1)+j]&&NDIAG[i*(N+1)+j].length)for(let d=0;d<170;d++){let pts;
+  if(arm==='n')pts=[[RX[i],RY[j]-d],[RX[i]+RWX[i],RY[j]-d]];else if(arm==='s')pts=[[RX[i],RY[j]+RWY[j]+d],[RX[i]+RWX[i],RY[j]+RWY[j]+d]];
+  else if(arm==='w')pts=[[RX[i]-d,RY[j]],[RX[i]-d,RY[j]+RWY[j]]];else pts=[[RX[i]+RWX[i]+d,RY[j]],[RX[i]+RWX[i]+d,RY[j]+RWY[j]]];
+  if(pts.some(([x,y])=>inDiag(x,y,2)))last=d}
+ const r=last<0?0:last+4;_arm.set(key,r);return r}
 function inDiag(x,y,pad){for(const g of DSEG){const dx=x-g.ax,dy=y-g.ay,f=dx*g.ux+dy*g.uy;if(f<0||f>g.len)continue;if(Math.abs(-dx*g.uy+dy*g.ux)<DW/2+(pad||0))return g}return null}
 // ---------- city
 const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];
@@ -164,9 +171,9 @@ for(const bl of blocks){
  const bad=(x,y)=>onRoad(x,y)||inDiag(x,y,SW-4)||wet(x,y);
  for(const bl of blocks)bl.trees=bl.trees.filter(t=>{const e=t.r*.6;return!bad(t.x,t.y)&&!bad(t.x+e,t.y)&&!bad(t.x-e,t.y)&&!bad(t.x,t.y+e)&&!bad(t.x,t.y-e)})}
 function edgeSpot(b){const i=b.inn,o=11;
- if(b.y+b.h>=i.y+i.h-1)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
- if(b.y<=i.y+1)return{x:b.x+b.w/2,y:i.y-o,side:'n'};
- if(b.x<=i.x+1)return{x:i.x-o,y:b.y+b.h/2,side:'w'};
+ if(b.y+b.h>=i.y+i.h-6)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
+ if(b.y<=i.y+6)return{x:b.x+b.w/2,y:i.y-o,side:'n'};
+ if(b.x<=i.x+6)return{x:i.x-o,y:b.y+b.h/2,side:'w'};
  return{x:i.x+i.w+o,y:b.y+b.h/2,side:'e'}}
 {
  const STORES=[['Corner Mart','mart'],['Liquor Barn','liquor'],['Pawn King','pawn'],['Donut Hut','donut'],['Cell Shack Electronics','phone'],['Taco Loco','taco'],['Vape Cave','vape'],['Green Leaf','weed'],['Burger Bros','burger']],BANKS=['First Lakes Bank','Badger Savings','Union Trust'];

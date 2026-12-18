@@ -28,6 +28,8 @@ function drawPed(p,me){const G=stepGait(p,p.x,p.y,p.a,(p.spd||0)>1.6),mv=G.A>.3,
  const arm=p.dark||(p.dark=shade(p.col.length===7?p.col:'#888888',-.25)),w=me?curW():null,armed=w&&w!=='fists';
  if(p.bag){c.fillStyle=p.bag;rrect(c,-8,-4.6,4.4,9.2,1.6);c.fill();c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-8,-.5,4.4,1)}
  if(armed){c.save();c.translate(0,3.8);c.fillStyle=arm;c.beginPath();c.ellipse(3,-6.5,4.5,2,-.7,0,7);c.ellipse(3,3,4,2,.4,0,7);c.fill();c.fillStyle='#141414';c.fillRect(5,-1.4,w==='rocket'?20:w==='shotgun'?16:w==='smg'?12:9,w==='rocket'?4.5:2.8);if(w==='rocket'){c.fillStyle='#3d4a2e';c.fillRect(-6,-2.2,26,4.5)}c.fillStyle=p.skin;c.beginPath();c.arc(6,0,1.8,0,7);c.fill();c.restore()}
+ else if(p.hands){// hands up: upper arms raised straight beside the head, sleeves bunched at the shoulders
+  c.strokeStyle=arm;c.lineWidth=3;c.beginPath();c.moveTo(-.5,-6.3);c.lineTo(1.6,-6.6);c.moveTo(-.5,6.3);c.lineTo(1.6,6.6);c.stroke()}
  else{// arms swing against the legs; sleeves then hands
   const ax=st*.7,a1=-s1*ax,a2=s1*ax,carry=p.phone||p.beh==='phone';
   c.strokeStyle=arm;c.lineWidth=2.7;c.beginPath();c.moveTo(0,-6.2);c.lineTo(carry?3:a1*.55,-7.2);c.lineTo(carry?4.6:a1,-7.4);c.moveTo(0,6.2);c.lineTo(carry?3:a2*.55,7.2);c.lineTo(carry?4.6:a2,carry?3.6:7.4);c.stroke();
@@ -48,6 +50,8 @@ function drawPed(p,me){const G=stepGait(p,p.x,p.y,p.a,(p.spd||0)>1.6),mv=G.A>.3,
  if(p.cop||p.cap){c.fillStyle=p.cop?'#14285c':p.cap;c.beginPath();c.arc(-.5,0,4.1,0,7);c.fill();c.fillStyle=p.cop?'#0b1736':shade(p.cap,-.3);c.fillRect(2.6,-2.6,2.6,5.2);c.fillStyle='rgba(255,255,255,.22)';c.beginPath();c.arc(-1.4,-1.2,1.5,0,7);c.fill()}
  else if(!p.hood){c.fillStyle=p.hair;c.beginPath();c.arc(-.6,0,3.95,Math.PI*.55,Math.PI*1.45);c.fill();c.beginPath();c.ellipse(-1.2,0,2.6,3.6,0,0,7);c.fill();
   c.strokeStyle='rgba(255,255,255,.13)';c.lineWidth=.5;c.beginPath();c.moveTo(-3.3,-.9);c.lineTo(.6,-.4);c.moveTo(-3,1.4);c.lineTo(.3,1.1);c.stroke()}
+ if(p.hands){// open palms held up beside the head, fingers spread
+  for(const sd of[-1,1]){c.fillStyle=p.skin;c.beginPath();c.ellipse(1.8,sd*6.6,2.1,1.6,0,0,7);c.fill();c.strokeStyle=p.skin;c.lineWidth=.8;c.beginPath();for(const f of[-1.1,0,1.1]){c.moveTo(3.3,sd*6.6+f);c.lineTo(4.6,sd*6.6+f*1.4)}c.stroke();c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(1.2,sd*6.6,1,1.4,0,0,7);c.fill()}}
  c.restore()}
 function drawCar(c){const sp=carSpr(c),sh=carShadow(c);ctx.save();ctx.translate(c.x,c.y);
  ctx.save();ctx.translate(4,6);ctx.rotate(c.va===undefined?c.a:c.va);ctx.drawImage(sh,-sh._w/2,-sh._h/2,sh._w,sh._h);ctx.restore();
@@ -55,9 +59,29 @@ function drawCar(c){const sp=carSpr(c),sh=carShadow(c);ctx.save();ctx.translate(
  if(c.cop&&!c.wreck){const on=Math.floor(t*8)%2;ctx.fillStyle=on?'#ff3b3b':'#5a1414';ctx.fillRect(-4.5,-c.wid/2+3.4,7,c.wid/2-3.4);ctx.fillStyle=on?'#162a66':'#4b8bff';ctx.fillRect(-4.5,0,7,c.wid/2-3.4)}
  if(c.brk){ctx.fillStyle='#ff4040';ctx.fillRect(-c.len/2,-c.wid/2+2,2.2,4);ctx.fillRect(-c.len/2,c.wid/2-6,2.2,4)}
  ctx.restore()}
-function drawItem(x,y,k){const ik=IK[k],bob=Math.sin(t*4+x)*1.5;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x+3,y+6,11,6,0,0,7);ctx.fill();
- ctx.fillStyle='#24212a';rrect(ctx,x-11,y-11+bob,22,22,4);ctx.fill();ctx.fillStyle=ik.c;rrect(ctx,x-9,y-9+bob,18,18,3);ctx.fill();
- ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-9,y-9+bob,18,5);ctx.fillStyle='#111';ctx.font='8px Bungee,Impact,sans-serif';ctx.fillText(ik.l,x,y+1.5+bob)}
+// Pickups look like the thing itself: a stack of cash, the actual gun, a med kit, a vest... lying on the ground with a soft shadow,
+// a slow hover-bob and a glint every couple of seconds so they still catch the eye.
+function drawItem(x,y,k){const bob=Math.sin(t*3+x)*1.2,c=ctx,ang=((x*7+y*3)%60-30)*.012;
+ c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x+2,y+5,11,4.5,0,0,7);c.fill();
+ c.save();c.translate(x,y-3+bob);c.rotate(ang);
+ const box=(px,py,w,h,col,r)=>{c.fillStyle=col;rrect(c,px,py,w,h,r||1);c.fill()};
+ if(k==='cash'){for(let n=0;n<3;n++){const ox=(n-1)*3.5,oy=-n*2.2;box(-10+ox,-5+oy,20,10,'#3d7a3c',1.5);box(-10+ox,-5+oy,20,1.4,'#8fc28a');c.fillStyle='#2d5e2c';c.fillRect(-10+ox,3.6+oy,20,1.4);
+   c.fillStyle='rgba(220,240,210,.5)';c.beginPath();c.ellipse(ox,oy,3,3.6,0,0,7);c.fill();box(-2+ox,-5+oy,4,10,'#e8dca8',.5)}}
+ else if(k==='smg'){box(-11,-2.2,17,4.4,'#1b1c1f',1.5);box(5,-1.2,7,2.4,'#2a2b2f');box(-3,2,3.4,7,'#141518',.8);box(-9,1.6,3.2,4.6,'#26272b',.8);box(-15,-1.6,5,3.2,'#2a2b2f',.8);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-10,-2,14,1)}
+ else if(k==='shotgun'){box(-15,-2,9,4.5,'#6b4423',2);box(-7,-1.6,7,3.6,'#2b2b2f');box(0,-1.3,16,2.2,'#18181b');box(2,1,9,2.4,'#5a3a1e',1);c.fillStyle='rgba(255,255,255,.2)';c.fillRect(0,-1.2,16,.7)}
+ else if(k==='rocket'){box(-15,-3,30,6,'#4a5a34',3);box(13,-3.6,5,7.2,'#2a321e',1.5);box(-3,3,3,5,'#1d2216');box(-8,3,3,4,'#1d2216');c.fillStyle='#d03a2a';c.beginPath();c.moveTo(-15,-2.4);c.lineTo(-21,0);c.lineTo(-15,2.4);c.fill();c.fillStyle='rgba(255,255,255,.18)';c.fillRect(-14,-2.6,26,1.2)}
+ else if(k==='pammo'){box(-8,-6,16,12,'#2d4a8a',1.5);box(-7,-5,14,6,'#14171d',1);c.fillStyle='#d9b24a';for(let a=0;a<4;a++)for(let b2=0;b2<2;b2++){c.beginPath();c.arc(-5+a*3.4,-3.4+b2*3,1.2,0,7);c.fill()}c.fillStyle='#f0e8d0';c.fillRect(-6,2.5,12,1.6)}
+ else if(k==='health'){box(-10,-7,20,14,'#f2f0ea',2);c.fillStyle='#d32f2f';c.fillRect(-1.8,-5,3.6,10);c.fillRect(-5,-1.8,10,3.6);box(-4,-9,8,2.6,'#8a8a8a',1);c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-10,4,20,3)}
+ else if(k==='armor'){c.fillStyle='#2f3c4c';c.beginPath();c.moveTo(-9,-8);c.lineTo(-4,-8);c.quadraticCurveTo(0,-4,4,-8);c.lineTo(9,-8);c.lineTo(10,8);c.lineTo(-10,8);c.closePath();c.fill();
+   c.fillStyle='#232d39';c.fillRect(-10,1,20,3);c.fillStyle='#c9c9c9';c.font='700 4px sans-serif';c.textAlign='center';c.fillText('POLICE',0,6.6);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(-8,-6,4,12)}
+ else if(k==='grenade'){c.fillStyle='#4f6a2a';c.beginPath();c.ellipse(0,1,5.5,6.5,0,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.7;c.beginPath();for(let a=-3;a<=3;a+=3){c.moveTo(a,-5);c.lineTo(a,7)}c.moveTo(-5,1);c.lineTo(5,1);c.stroke();
+   box(-2.5,-7.5,5,3,'#8a8a8a',.8);box(1,-8,6,1.6,'#a8a8a8',.6);c.strokeStyle='#c9c9c9';c.lineWidth=.9;c.beginPath();c.arc(-4,-7,2,0,7);c.stroke();c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(-2,-1,1.5,2.5,0,0,7);c.fill()}
+ else if(k==='molotov'){c.fillStyle='rgba(120,70,20,.85)';rrect(c,-4.5,-2,9,12,2);c.fill();box(-2,-8,4,6,'#5a3412',1);c.fillStyle='rgba(230,160,40,.8)';c.fillRect(-4,3,8,6);c.fillStyle='#e8e0d0';c.fillRect(-2.5,-11,5,4);
+   const f=.8+Math.sin(t*18+x)*.2;c.fillStyle='rgba(255,150,30,.9)';c.beginPath();c.ellipse(0,-13,2.4*f,3.6*f,0,0,7);c.fill();c.fillStyle='rgba(255,235,150,.95)';c.beginPath();c.ellipse(0,-12.4,1.1,1.8,0,0,7);c.fill()}
+ else{const ik=IK[k]||{c:'#888',l:'?'};box(-9,-9,18,18,ik.c,3);c.fillStyle='#111';c.font='8px Bungee,Impact,sans-serif';c.textAlign='center';c.fillText(ik.l,0,1.5)}
+ // glint sweep
+ const g=(t*.55+x*.013)%2;if(g<.35){const q=g/.35;c.fillStyle='rgba(255,255,255,'+(.75*Math.sin(q*Math.PI))+')';c.beginPath();const sx=-10+q*20,sy=-6;c.moveTo(sx,sy-3.5);c.lineTo(sx+1,sy-1);c.lineTo(sx+3.5,sy);c.lineTo(sx+1,sy+1);c.lineTo(sx,sy+3.5);c.lineTo(sx-1,sy+1);c.lineTo(sx-3.5,sy);c.lineTo(sx-1,sy-1);c.fill()}
+ c.restore()}
 function drawProp(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
  if(p.k==='hydrant'){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(2,3,5,0,7);ctx.fill();ctx.fillStyle='#b81f1a';ctx.beginPath();ctx.arc(0,0,4.5,0,7);ctx.fill();ctx.fillStyle='#e0473d';ctx.beginPath();ctx.arc(-1,-1,2.4,0,7);ctx.fill();ctx.fillStyle='#7a1410';ctx.fillRect(-6,-1.2,12,2.4)}
  else if(p.k==='bin'){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-3,-2,10,10);ctx.fillStyle='#2f4a33';rrect(ctx,-5,-5,10,10,2);ctx.fill();ctx.fillStyle='#3f6544';ctx.fillRect(-4,-4,8,3);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=.6;ctx.strokeRect(-5,-5,10,10)}
@@ -378,11 +402,11 @@ function drawRoads(x0,x1,y0,y1,visR){
  ctx.fillStyle='rgba(240,240,232,.6)';
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-20,iy-20,wv+40,wh+40))continue;
   const vOk=i>0&&i<N,hOk=j>0&&j<N;
-  if(vOk){if(vLive(i,j-1))for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy-22,6,16);if(vLive(i,j))for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy+wh+6,6,16)}
-  if(hOk){if(hLive(j,i-1))for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix-22,s,16,6);if(hLive(j,i))for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix+wv+6,s,16,6)}}
+  if(vOk){if(vLive(i,j-1)){const b=armBack(i,j,'n');for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy-22-b,6,16)}if(vLive(i,j)){const b=armBack(i,j,'s');for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy+wh+6+b,6,16)}}
+  if(hOk){if(hLive(j,i-1)){const b=armBack(i,j,'w');for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix-22-b,s,16,6)}if(hLive(j,i)){const b=armBack(i,j,'e');for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix+wv+6+b,s,16,6)}}}
  // stop bars across the approach lanes of every signal
  ctx.fillStyle='rgba(245,245,240,.85)';for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-30,iy-30,wv+60,wh+60))continue;
-  if(hLive(j,i-1))ctx.fillRect(ix-28,iy+wh/2+2,3,wh/2-4);if(hLive(j,i))ctx.fillRect(ix+wv+25,iy+2,3,wh/2-4);if(vLive(i,j-1))ctx.fillRect(ix+2,iy-28,wv/2-4,3);if(vLive(i,j))ctx.fillRect(ix+wv/2+2,iy+wh+25,wv/2-4,3)}}
+  if(hLive(j,i-1))ctx.fillRect(ix-28-armBack(i,j,'w'),iy+wh/2+2,3,wh/2-4);if(hLive(j,i))ctx.fillRect(ix+wv+25+armBack(i,j,'e'),iy+2,3,wh/2-4);if(vLive(i,j-1))ctx.fillRect(ix+2,iy-28-armBack(i,j,'n'),wv/2-4,3);if(vLive(i,j))ctx.fillRect(ix+wv/2+2,iy+wh+25+armBack(i,j,'s'),wv/2-4,3)}}
 function drawMarker(m){const pul=1+Math.sin(t*5)*.15;ctx.strokeStyle='#ffd23a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,26*pul,0,7);ctx.stroke();ctx.fillStyle='rgba(255,210,58,.2)';ctx.fill();
  ctx.fillStyle='#ffd23a';ctx.beginPath();const by=m.y-40-Math.abs(Math.sin(t*3))*8;ctx.moveTo(m.x-9,by-10);ctx.lineTo(m.x+9,by-10);ctx.lineTo(m.x,by+4);ctx.closePath();ctx.fill();ctx.strokeStyle='#1b1820';ctx.lineWidth=1.5;ctx.stroke()}
 function bubble(text,sx,sy,col){ctx.font='600 12px Rubik,system-ui,sans-serif';const w=ctx.measureText(text).width+14,h=22,x=clamp(sx-w/2,4,W-w-4),y=sy-h-14;ctx.fillStyle=col||'rgba(255,255,255,.94)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,8);else ctx.rect(x,y,w,h);ctx.fill();
