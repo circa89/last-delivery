@@ -53,9 +53,9 @@ const MENUS={mart:['water','soda','coffee','energy','donut','jerky','cigs','beer
 const TAG={mart:'Open 24 hours. Mostly.',gas:'Fuel, snacks and questionable hot dogs.',liquor:'Bottles, cans and bad decisions.',donut:'Fresh since 6 AM.',taco:'Cash only.',burger:'Smash it, stack it.',vape:'Clouds for days.',weed:'Licensed. Probably.',pawn:'No questions asked.',phone:'Prepaid, no contract, no names.',dealer:'"Psst. You buying or what?"',bank:'Member FDIC.',jewel:'Fine jewelry since 1962. Please don\'t touch the glass.',thrift:'New you, old clothes.'};
 const price=g=>Math.round(g.p*(PERK()==='deal'?.8:1));
 let curShop=null;
-function inters(){return[...spots,...thrifts,...dealers]}
+function inters(){return[...spots,...thrifts,...dealers,...extraInters()]}
 function updAct(){let n=null;if(!P.car&&!P.hid&&!P.rob&&mode==='play'){let bd=36;for(const s of inters()){const d=hyp(s.x-P.x,s.y-P.y);if(d<bd){bd=d;n=s}}}
- const e=$('act');if(n!==P.near){P.near=n;e.hidden=!n;if(n)e.textContent=(document.body.classList.contains('gpad')?'A · ':'')+(n.menu==='dealer'?'Talk to the dealer':'Enter '+n.n)}}
+ const e=$('act');if(n!==P.near){P.near=n;e.hidden=!n;if(n)e.textContent=(document.body.classList.contains('gpad')?'A · ':'')+(n.menu==='dealer'?'Talk to the dealer':n.menu==='weird'?'Talk to '+n.n:n.menu==='worker'?'Talk':'Enter '+n.n)}}
 const ICO={food:'<path d="M4 13h16a8 8 0 0 0-16 0Z" fill="#e0a040"/><rect x="3" y="14" width="18" height="3" rx="1.5" fill="#6b3a1e"/><rect x="4" y="17" width="16" height="3" rx="1.5" fill="#e0a040"/><path d="M4 13.5h16" stroke="#4bb07a" stroke-width="1.6"/>',
  drink:'<rect x="7" y="3" width="10" height="18" rx="2" fill="#d23b3b"/><rect x="7" y="8" width="10" height="5" fill="#f2f2f2"/><rect x="9" y="1.5" width="6" height="2" rx="1" fill="#bbb"/>',
  coffee:'<path d="M5 8h12l-1.5 12h-9Z" fill="#f2efe8"/><rect x="5" y="11" width="12" height="4" fill="#7a4b2a"/><path d="M17 10h2a2 2 0 0 1 0 4h-2.4" stroke="#f2efe8" stroke-width="1.6" fill="none"/><rect x="4" y="6" width="14" height="2.4" rx="1" fill="#3a2a1a"/>',

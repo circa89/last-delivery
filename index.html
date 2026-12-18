@@ -40,6 +40,10 @@ body.titled #hud{visibility:hidden}
 .mtop b{flex:1;font:18px Bungee,Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000}.mtop button,.mzoom button{min-height:40px;padding:0 16px;border-radius:20px;border:2px solid #ffffff30;background:#1b1820e6;color:#fff;font:600 14px Rubik,system-ui,sans-serif}
 .mzoom{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 54px);display:grid;gap:8px}.mzoom button{width:44px;padding:0;font-size:22px}
 .mleg{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border-radius:14px;background:#16151bd9;padding:6px 12px!important;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:0 12px;color:#ddd;font-size:11px;pointer-events:none}.mleg i{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;color:#111;font:700 9px Rubik,sans-serif;font-style:normal;margin-right:3px;vertical-align:-3px}.mleg .mh{width:100%;text-align:center;opacity:.6}
+#clock{font:12px Bungee,Impact,sans-serif;color:#ffe9a8;text-shadow:0 1px 0 #000;margin-top:-4px}#clock.night{color:#9fc4ff}
+#task{font:600 13px Rubik,system-ui,sans-serif;color:#ff8ad8;text-shadow:0 1px 0 #000,0 0 4px #000}
+#fade{position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;display:grid;place-items:center;color:#fff;font:22px Bungee,Impact,sans-serif}#fade.on{opacity:1}
+.talk{font-size:16px;line-height:1.5;margin:4px 4px 8px}
 #street.alarm{color:#ff4b4b;animation:blink .5s steps(2) infinite}
 #mmw{flex:none;width:100px;display:grid;gap:4px}#street{font:9px/1.2 Bungee,Impact,sans-serif;letter-spacing:.3px;text-align:center;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000;min-height:11px}
 #stat{flex:1;display:grid;gap:5px;max-width:300px}
@@ -54,7 +58,7 @@ body.titled #hud{visibility:hidden}
 #rob{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 210px);transform:translateX(-50%);width:min(80vw,320px);text-align:center;font-weight:800;text-shadow:0 2px 0 #000;pointer-events:none}
 #rob .bar{height:10px;margin-top:6px}#rob .bar i{background:#ffd23a;transition:none}
 </style>
-<div id="hud"><div id="mmw"><canvas id="mm" width="192" height="192"></canvas><div id="street"></div></div><div id="stat"><div id="cash">$0</div><div id="stars"></div><div class="bar" id="hp"><i></i></div><div class="bar" id="ar"><i></i></div><div id="wp"></div><div id="hid"></div><div id="effs"></div><div id="obj"></div></div></div>
+<div id="hud"><div id="mmw"><canvas id="mm" width="192" height="192"></canvas><div id="street"></div></div><div id="stat"><div id="cash">$0</div><div id="clock"></div><div id="stars"></div><div class="bar" id="hp"><i></i></div><div class="bar" id="ar"><i></i></div><div id="wp"></div><div id="task" hidden></div><div id="hid"></div><div id="effs"></div><div id="obj"></div></div></div>
 <div id="toast"></div>
 <div id="radio" hidden></div>
 <div id="tb"><button id="phoneB">Phone</button><button id="menuB">Menu</button></div>
@@ -130,6 +134,7 @@ body.cut #hud,body.cut #tb,body.cut #radio,body.cut #toast{display:none}
 #thr{left:74px;top:14px;width:58px;height:58px;background:#4a6b2e;font-size:10px;line-height:1.1;padding:0}#thr.molo{background:#a8401a}#thr.none{opacity:.45}
 body.gpad #pad,body.gpad #btns,body.gpad #tb{display:none!important}
 </style>
+<div id="fade"></div>
 <div id="pad"></div>
 <div id="btns"><button id="itm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#fff" stroke-width="2"/></svg><i>Bag</i></button><button id="thr">Throw</button><button id="wpn">Fists</button><button id="car">Action</button><button id="fire">Fire</button></div>
 <div id="wheel" hidden><div class="wwrap"><div id="wring"></div><div id="wmid"></div></div></div>
@@ -218,6 +223,7 @@ details.howto summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="js/world.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/nightlife.js"></script>
 <script src="js/step.js"></script>
 <script src="js/story.js"></script>
 <script src="js/saves.js"></script>

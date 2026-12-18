@@ -24,7 +24,7 @@ function copsNear(x,y,r){return peds.some(p=>p.cop&&!p.dead&&hyp(p.x-x,p.y-y)<r)
 function crimeNow(h){heat=Math.min(50,heat+h);lastCrime=t;const tg=P.car||P;P.lastSeen={x:tg.x,y:tg.y}}
 function crime(h,x,y){if(x===undefined){x=P.x;y=P.y}lastCrime=t;
  if(copsNear(x,y,450)){crimeNow(h);for(const p of peds)if(p.cop&&hyp(p.x-x,p.y-y)<450)p.alert=1;return}
- let w=null,bd=300;for(const p of peds)if(!p.dead&&!p.cop&&!p.foe){const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;w=p}}
+ let w=null,bd=isNight()?190:300;for(const p of peds)if(!p.dead&&!p.cop&&!p.foe){const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;w=p}}
  if(!w){heat=Math.min(50,heat+h*.12);if(!P.nwT||t-P.nwT>8){P.nwT=t;toast('No witnesses')}return}
  if(!w.callT){w.callT=rnd(3,4.5);w.say='Hello, 911?';w.sayT=3;w.phone=1}w.callH=(w.callH||0)+h;w.panic=Math.max(w.panic,6)}
 function panicAt(x,y,r){for(const q of peds)if(!q.cop&&!q.foe&&hyp(q.x-x,q.y-y)<r){if(!(q.panic>0)&&Math.random()<.35&&!fx_on('trip')){q.say=pick(PANIC);q.sayT=2}q.panic=fx_on('trip')?0:rnd(5,9)}}

@@ -26,7 +26,7 @@ const CHAT=['Nice night out.','Did you see the game?','My rent went up again.','
 const PHONE=['No, YOU hang up.','Can you hear me now?','Uh huh. Uh huh. Yeah.','I told her already!'];
 const PANIC=['Help!','He has a gun!','Run!','Call 911!','Oh my god!','Somebody help!'];
 const COPL=['Police! Freeze!','Drop the weapon!','Suspect on foot!','Get on the ground!','Stop right there!'];
-function sightR(){let r=(P.car?470:390)*DIFF[di].sight;const pk=PERK();if(pk==='incog')r*=.62;if(pk==='hide')r*=.88;if(fx_on('trip'))r*=.6;if(darkness()>.5)r*=.88;return r}
+function sightR(){let r=(P.car?470:390)*DIFF[di].sight;const pk=PERK();if(pk==='incog')r*=.62;if(pk==='hide')r*=.88;if(fx_on('trip'))r*=.6;if(isNight())r*=.7;return r}
 function updPeds(k,dt){const st=stars(),tg=P.car||P,SR=sightR();let seen=false;
  for(const p of peds){if(p.dead)continue;p.wob+=dt*8;if(p.sayT>0){p.sayT-=dt;if(p.sayT<=0)p.say=null}let sp=0;
   if(p.callT>0){p.callT-=dt;if(p.callT<=0){p.phone=0;crimeNow(p.callH||1);p.callH=0;radio('Dispatch: 911 call, suspect '+describe()+'. Units responding.')}}
@@ -43,6 +43,7 @@ function updPeds(k,dt){const st=stars(),tg=P.car||P,SR=sightR();let seen=false;
    else if(p.cop&&st>0&&P.lastSeen){const dx=P.lastSeen.x-p.x,dy=P.lastSeen.y-p.y,d=hyp(dx,dy);if(d>40){p.a=Math.atan2(dy,dx);sp=1.4}else{p.tm-=dt;if(p.tm<=0){p.tm=rnd(1,3);p.a=rnd(0,7)}sp=.9}}
    else{walkRing(p,dt,k,.7)}}
   else if(p.panic>0){p.panic-=dt;p.blk=null;p.cross=null;p.wait=null;const ta=Math.atan2(p.y-P.y,p.x-P.x);p.a+=ad(p.a,ta)*Math.min(.2*k,1);sp=2.6}
+  else if(p.beh==='go'){const dx=p.tx-p.x,dy=p.ty-p.y,dd=hyp(dx,dy);if(dd>6){p.a=Math.atan2(dy,dx);sp=.85}else{sp=0;p.arr=(p.arr||0)+dt;if(p.arr>2.2&&p.onArr){const f=p.onArr;p.onArr=null;f(p)}}}
   else if(p.beh==='idle'||p.beh==='phone'||p.beh==='group'){if(p.beh==='group'&&p.gx!==undefined)p.a=Math.atan2(p.gy-p.y,p.gx-p.x);sp=0}
   else walkRing(p,dt,k,p.beh==='jog'?1.6:.75)
   if(sp){p.x+=Math.cos(p.a)*sp*k;p.y+=Math.sin(p.a)*sp*k;p.moving=1}else if(!(p.blk||p.cross))p.moving=0;

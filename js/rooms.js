@@ -71,7 +71,7 @@ function roomTarget(){const rm=room;let best=null,bd=1e9;const chk=(o,d,lab)=>{i
 function roomAct(){const tg=roomTarget();if(!tg)return;
  if(tg.o==='clerk'){openShop(room.s);return}
  if(tg.o==='reg'){room.reg=0;const v=Math.round(rnd(200,600)/10)*10;addCash(v);toast('+$'+v+' from the register');alarmRoom('reg')}}
-function doAct(){if(mode!=='play')return;if(room){roomAct();return}const n=P.near;if(!n)return;if(n.menu==='dealer'){openShop(n);return}enterRoom(n)}
+function doAct(){if(mode!=='play')return;if(room){roomAct();return}const n=P.near;if(!n)return;if(n.menu==='dealer'){openShop(n);return}if(n.menu==='weird'){encTalk(n.enc);return}if(n.menu==='worker'){workerTalk(n.wk);return}enterRoom(n)}
 // shooting and punching inside
 function roomFire(){const rm=room,w=curW(),d=WD[w];if(P.cd>0)return;if(!d.melee&&P.ammo[w]<=0){swap();return}
  P.cd=d.rate*(fx_on('rush')?.5:1)*(fx_on('focus')?.78:1);

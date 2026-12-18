@@ -114,6 +114,6 @@ let lastWp='';function updWpnBtn(){const w=curW(),sh={fists:'Fists',pistol:'Pist
 
 // ---------- the Action button: one button that does whatever makes sense right here
 function nearCar(){let best=null,bd=64;for(const c of cars){if(c.drv==='cop'&&c.v>.5)continue;const d=hyp(c.x-P.x,c.y-P.y);if(d<bd){bd=d;best=c}}return best}
-function action(){if(mode!=='play')return;if(room){if(roomTarget())roomAct();return}if(P.car){toggleCar();return}if(P.near){doAct();return}toggleCar()}
-let lastAct='';function updActBtn(){let l='Action';if(room)l=roomTarget()?(room.kind==='thrift'?'Browse':'Talk'):'Action';else if(P.car)l='Get out';else if(P.near)l=P.near.menu==='dealer'?'Buy':'Enter';else if(nearCar())l='Get in';
+function action(){if(mode!=='play')return;if(room){if(roomTarget())roomAct();return}if(P.car){const w=nearWorker(80);if(w&&Math.abs(P.car.v)<1.4){workerTalk(w);return}toggleCar();return}if(P.near){doAct();return}toggleCar()}
+let lastAct='';function updActBtn(){let l='Action';if(room)l=roomTarget()?(room.kind==='thrift'?'Browse':'Talk'):'Action';else if(P.car)l=nearWorker(80)&&Math.abs(P.car.v)<1.4?'Pull over':'Get out';else if(P.near)l=P.near.menu==='dealer'?'Buy':P.near.menu==='weird'||P.near.menu==='worker'?'Talk':'Enter';else if(nearCar())l='Get in';
  if(l!==lastAct){lastAct=l;const b=$('car');b.textContent=l;b.classList.toggle('long',l.length>5)}}

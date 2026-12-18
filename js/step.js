@@ -11,7 +11,7 @@ function step(dtR,kR){readInput();const play=mode==='play';if(!play){inp.jx=inp.
  updCars(k,dt);if(P.car){P.x=P.car.x;P.y=P.car.y}
  updPeds(k,dt);if(mode==='dead')return;updBul(k,dt);updNades(dt);updFire(dt,k);updPolice(dt,k);updWorld(dt,k);
  for(const f of fx){f.x+=f.vx*k;f.y+=f.vy*k;const dr=Math.pow(.9,k);f.vx*=dr;f.vy*=dr;f.l-=dt;if(f.gr)f.s*=1+dt*1.6;if(f.ring)f.s+=dt*420}fx=fx.filter(f=>f.l>0);
- if(play){updItems(dt);updParcels();updWaypoint(dtR);updRob(dt);updHide(dt);chatter(dt);updMission(dt)}else robUI(null);
+ if(play){updItems(dt);updParcels();updWaypoint(dtR);updNight(dt);updRob(dt);updHide(dt);chatter(dt);updMission(dt)}else robUI(null);
  updAct();
  const calm=fx_on('calm')?2:1;
  if(play&&DIFF[di].regen&&t-(P.lastHurt||-99)>7&&P.hp<DIFF[di].cap)P.hp=Math.min(DIFF[di].cap,P.hp+DIFF[di].regen*dt);

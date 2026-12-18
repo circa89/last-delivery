@@ -111,6 +111,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
   ctx.strokeStyle='rgba(30,28,26,.6)';ctx.lineWidth=2;ctx.beginPath();if(al.v){ctx.moveTo(al.x+al.w/2,al.y);ctx.lineTo(al.x+al.w/2,al.y+al.h)}else{ctx.moveTo(al.x,al.y+al.h/2);ctx.lineTo(al.x+al.w,al.y+al.h/2)}ctx.stroke()}
  for(const p of props)if(vis(p.x,p.y))drawProp(p);
  for(const q of PARCELS)if(!PFOUND.has(q.i)&&vis(q.x,q.y))drawParcel(q);
+ drawNight(vis);
  for(const h of hides)if(h.k==='dump'&&vis(h.x,h.y))drawHide(h);
  for(const d of dec){if(!vis(d.x,d.y))continue;
   if(d.t==='b'||d.t==='s'){const im=d.t==='b'?BLOOD[d.i]:SCORCH,sz=(d.t==='b'?46:100)*d.s;ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.r);ctx.drawImage(im,-sz/2,-sz/2,sz,sz);ctx.restore()}
@@ -389,7 +390,7 @@ function mini(){const s=192/1300,px=P.car?P.car.x:P.x,py=P.car?P.car.y:P.y;
  if(P.scan){mx.fillStyle='#ff8a2a';for(const q of PARCELS)if(!PFOUND.has(q.i)&&Math.abs(q.x-px)<700&&Math.abs(q.y-py)<700){mx.fillRect(q.x-22,q.y-22,44,44)}}
  mx.setTransform(1,0,0,1,0,0);mx.font='bold 13px Bungee,Impact,sans-serif';mx.textAlign='center';mx.textBaseline='middle';
  const icon=(wx,wy,col,ch)=>{let x=96+(wx-px)*s,y=96+(wy-py)*s;const out=x<8||x>184||y<8||y>184;x=clamp(x,9,183);y=clamp(y,9,183);mx.fillStyle=col;mx.beginPath();mx.arc(x,y,out?6:8,0,7);mx.fill();mx.fillStyle='#111';mx.fillText(ch,x,y+1)};
- for(const z of thrifts)icon(z.x,z.y,'#d49bff','T');for(const z of dealers)icon(z.x,z.y,'#9a6bd0','D');if(M.tg)icon(M.tg.x,M.tg.y,'#ffd23a','!');if(P.wp)icon(P.wp.x,P.wp.y,'#4bd1ff','◆');
+ for(const z of thrifts)icon(z.x,z.y,'#d49bff','T');for(const z of dealers)icon(z.x,z.y,'#9a6bd0','D');if(M.tg)icon(M.tg.x,M.tg.y,'#ffd23a','!');if(P.wp)icon(P.wp.x,P.wp.y,'#4bd1ff','◆');for(const e of ENCS)if(!e.p.dead)icon(e.p.x,e.p.y,'#ff8ad8','?');
  for(const sp of spots){if(sp.cd>0)continue;let x=96+(sp.x-px)*s,y=96+(sp.y-py)*s;const out=x<8||x>184||y<8||y>184;x=clamp(x,9,183);y=clamp(y,9,183);
   mx.fillStyle=sp.b.bank||sp.b.jewel?'#ffd23a':'#7dff8a';mx.beginPath();mx.arc(x,y,out?6:8,0,7);mx.fill();mx.fillStyle='#111';mx.fillText('$',x,y+1)}
  const a=P.car?P.car.a:P.a;mx.save();mx.translate(96,96);mx.rotate(a);mx.fillStyle='#fff';mx.strokeStyle='#000';mx.lineWidth=2;mx.beginPath();mx.moveTo(11,0);mx.lineTo(-7,-7);mx.lineTo(-3,0);mx.lineTo(-7,7);mx.closePath();mx.fill();mx.stroke();mx.restore()}
