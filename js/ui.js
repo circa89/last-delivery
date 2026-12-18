@@ -4,8 +4,8 @@ const NODE=(i,j)=>({x:RX[i]+RWX[i]/2,y:RY[j]+RWY[j]/2});
 function nearNode(x,y){let best=null,bd=1e18;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(legs(i,j)<1)continue;const n=NODE(i,j),d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;best=[i,j]}}return best}
 function route(ax,ay,bx,by){const s=nearNode(ax,ay),g=nearNode(bx,by);if(!s||!g)return null;const M1=N+1,K=(i,j)=>i*M1+j,n=M1*M1,dist=new Float64Array(n).fill(1e18),prev=new Int32Array(n).fill(-1),done=new Uint8Array(n);dist[K(s[0],s[1])]=0;
  for(;;){let u=-1,ud=1e18;for(let k=0;k<n;k++)if(!done[k]&&dist[k]<ud){ud=dist[k];u=k}if(u<0)break;done[u]=1;const i=Math.floor(u/M1),j=u%M1;if(i===g[0]&&j===g[1])break;
-  const a=NODE(i,j),nb=[];if(hLive(j,i-1))nb.push([i-1,j]);if(hLive(j,i))nb.push([i+1,j]);if(vLive(i,j-1))nb.push([i,j-1]);if(vLive(i,j))nb.push([i,j+1]);
-  for(const[ni,nj]of nb){const b=NODE(ni,nj),v=K(ni,nj),nd=ud+Math.abs(a.x-b.x)+Math.abs(a.y-b.y);if(nd<dist[v]){dist[v]=nd;prev[v]=u}}}
+  const a=NODE(i,j),nb=[];for(const L of NDIAG[i*M1+j]){const g=DSEG[L.s];nb.push(L.d>0?g.b:g.a)}if(hLive(j,i-1))nb.push([i-1,j]);if(hLive(j,i))nb.push([i+1,j]);if(vLive(i,j-1))nb.push([i,j-1]);if(vLive(i,j))nb.push([i,j+1]);
+  for(const[ni,nj]of nb){const b=NODE(ni,nj),v=K(ni,nj),nd=ud+hyp(a.x-b.x,a.y-b.y);if(nd<dist[v]){dist[v]=nd;prev[v]=u}}}
  let k=K(g[0],g[1]);if(dist[k]>=1e18)return null;const pts=[{x:bx,y:by}];while(k>=0){pts.push(NODE(Math.floor(k/M1),k%M1));k=prev[k]}pts.push({x:ax,y:ay});return pts.reverse()}
 let gpsT=0,GPS=null;
 function gpsTarget(){return P.wp||M.tg||null}
@@ -25,6 +25,7 @@ function mapBase(){if(MAPV.base)return MAPV.base;const S=1600,c=document.createE
  {const x=RX[RF-1]+RWX[RF-1];g.fillStyle='#44703a';g.fillRect(x,RY[KR],RX[RF]-x,RWY[KR])}
  const col={down:'#a39d91',city:'#938e85',res:'#6f8f5e',park:'#4c7a3c',field:'#5f9a4a',lot:'#6b6c70',mall:'#a08a7a',ind:'#7b746c',build:'#8a7a5a',plaza:'#b8b0a0',gas:'#9a9488',shore:'#44703a'};
  for(const bl of blocks){g.fillStyle=col[bl.type]||'#888';g.fillRect(bl.x,bl.y,bl.w,bl.h)}
+ g.strokeStyle='#3d3e45';g.lineWidth=DW;for(const d of DSEG){g.beginPath();g.moveTo(d.ax,d.ay);g.lineTo(d.bx,d.by);g.stroke()}
  g.fillStyle='rgba(25,24,30,.42)';for(const b of blds)if(!b.water)g.fillRect(b.x,b.y,b.w,b.h);
  g.fillStyle='#8a6a48';g.fillRect(PIER.x,PIER.y,PIER.w,PIER.h);
  g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=3;for(let q=0;q<=N;q++){for(let i=0;i<N;i++)if(hLive(q,i)){const y=RY[q]+RWY[q]/2;g.beginPath();g.moveTo(RX[i]+RWX[i],y);g.lineTo(RX[i+1],y);g.stroke()}for(let j=0;j<N;j++)if(vLive(q,j)){const x=RX[q]+RWX[q]/2;g.beginPath();g.moveTo(x,RY[j]+RWY[j]);g.lineTo(x,RY[j+1]);g.stroke()}}
@@ -45,6 +46,7 @@ function drawMapView(){const c=$('mapc'),g=c.getContext('2d'),r=c.getBoundingCli
  const every=z>.3?1:z>.17?2:3;
  for(let q=0;q<=N;q++){for(let i=0;i<N;i++){if(!hLive(q,i)||(i+q)%every)continue;const a=RX[i]+RWX[i],b=RX[i+1];if((b-a+60)*z>g.measureText(HNAME[q]).width+6)lab(HNAME[q],(a+b)/2,RY[q]+RWY[q]/2,0)}
   for(let j=0;j<N;j++){if(!vLive(q,j)||(j+q)%every)continue;const a=RY[j]+RWY[j],b=RY[j+1];if((b-a+60)*z>g.measureText(VNAME[q]).width+6)lab(VNAME[q],RX[q]+RWX[q]/2,(a+b)/2,1)}}
+ for(const d2 of DSEG){if(d2.len*z<g.measureText(d2.n).width+10)continue;const[sx,sy]=m2s((d2.ax+d2.bx)/2,(d2.ay+d2.by)/2);let an=Math.atan2(d2.uy,d2.ux);if(Math.abs(an)>Math.PI/2)an+=Math.PI;g.save();g.translate(sx,sy);g.rotate(an);g.strokeText(d2.n,0,0);g.fillText(d2.n,0,0);g.restore()}
  g.font='italic 600 12px Rubik,system-ui,sans-serif';g.fillStyle='#9fd3f2';lab('Ashby River',RX[RF]+RWX[RF]/2,RY[2]+RWY[2]+BHs[2]/2,1);lab('Ashby River',(RX[6]+RX[7])/2+80,RY[KR]+RWY[KR]/2,0);lab('Lake Ashby',(shoreX(WS/2)+WS)/2,WS*.3,1);
  if(z<.2){g.font='12px Bungee,Impact,sans-serif';g.fillStyle='rgba(255,255,255,.5)';for(const[n,i,j]of DISTRICTS){const x=RX[Math.floor(i)]+(i%1)*(RX[Math.floor(i)+1]-RX[Math.floor(i)]),y=RY[Math.floor(j)]+(j%1)*(RY[Math.floor(j)+1]-RY[Math.floor(j)]);g.lineWidth=4;lab(n.toUpperCase(),x,y,0)}}
  // places

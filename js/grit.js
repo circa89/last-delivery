@@ -27,7 +27,7 @@ function tagWall(b,D,C,d,c){const R=srand((b.seed|0)+29);if(R()<.3)return;const 
   ctx.save();ctx.translate(x,y);ctx.rotate((R()-.5)*.18);ctx.font=sz+'px Bungee,Impact,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2.4;ctx.strokeStyle='rgba(15,10,20,.85)';ctx.strokeText(txt,0,0);ctx.fillStyle=col;ctx.fillText(txt,0,0);ctx.restore()}}
 // ---------- street-level grime: trash, oil, cracks, weeds, potholes, puddles, junk
 const DECALS=[];{const R=srand(7331),rr=(a,z)=>a+R()*(z-a);
- const put=(k,x,y,o)=>{if(inB(x,y))return;DECALS.push(Object.assign({k,x,y,r:R()*7,s:rr(.8,1.25)},o||{}))};
+ const put=(k,x,y,o)=>{if(inB(x,y)||inDiag(x,y,4))return;DECALS.push(Object.assign({k,x,y,r:R()*7,s:rr(.8,1.25)},o||{}))};
  for(const bl of blocks){if(bl.type==='shore')continue;const grit=sketchy(bl),n=Math.round(bl.w*bl.h/(grit?5200:26000));
   for(let k=0;k<n;k++){const x=bl.x+rr(6,bl.w-6),y=bl.y+rr(6,bl.h-6),q=R();
    if(!grit){put(q<.6?'litter':'crack',x,y);continue}

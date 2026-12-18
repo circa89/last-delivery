@@ -21,7 +21,7 @@ function roadPt(minD,maxD){for(let n=0;n<30;n++){const h=Math.random()<.5,k=Math
   {const ar=h?RX:RY,aw=h?RWX:RWY;let bad=0;for(let q=0;q<=N;q++)if(al>ar[q]-45&&al<ar[q]+aw[q]+45){bad=1;break}if(bad)continue}
   const lo=laneOff(nLanes(rw)>1&&Math.random()<.5?1:0);let x,y,a;if(h){x=al;y=c+dir*lo;a=dir>0?0:Math.PI}else{x=c-dir*lo;y=al;a=dir>0?Math.PI/2:-Math.PI/2}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD)return{x,y,a}}return null}
-function walkPt(minD,maxD){for(let n=0;n<30;n++){const bl=pick(blocks),s=Math.floor(Math.random()*4),of=rnd(5,SW-5),{w,h}=bl,al=rnd(0,s<2?w:h);let x,y;
+function walkPt(minD,maxD){for(let n=0;n<30;n++){const bl=pick(blocks),s=Math.floor(Math.random()*4),of=rnd(13,SW-8),{w,h}=bl,al=rnd(0,s<2?w:h);let x,y;
   if(bl.park||bl.type==='plaza'){x=bl.x+rnd(10,w-10);y=bl.y+rnd(10,h-10)}else if(s===0){x=bl.x+al;y=bl.y+of}else if(s===1){x=bl.x+al;y=bl.y+h-of}else if(s===2){x=bl.x+of;y=bl.y+al}else{x=bl.x+w-of;y=bl.y+al}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD&&!inB(x,y))return{x,y}}return null}
 

@@ -8,7 +8,7 @@ addEventListener('resize',resize);resize();
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const ad=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
-const N=10,SW=22,GOAL=100000,AW=34,LW=40,KR=6,RF=4;
+const N=10,SW=28,GOAL=100000,AW=34,LW=40,KR=6,RF=4;
 // Road widths: 4-lane avenues are 160 wide, regular 2-lane streets 80, the river 110. Every lane is 40 wide.
 // The Ashby River runs down the whole of street column RF (north and south branches) and east along row KR (main branch) into Lake Ashby.
 const AVX=new Set([2,6,9]),AVY=new Set([3,8]);
@@ -32,6 +32,15 @@ const cxOf=x=>CXL[clamp(x>>3,0,CXL.length-1)],cyOf=y=>CYL[clamp(y>>3,0,CYL.lengt
 const onRoad=(x,y)=>{const kx=cxOf(x),ky=cyOf(y);return x-RX[kx]<RWX[kx]||y-RY[ky]<RWY[ky]||x<0||y<0||x>WS||y>WS};
 
 
+// ---------- diagonal avenues: each runs junction to junction, cutting corner to corner through one block per step
+const AVES=[{n:'Ogden Ave',nodes:[[0,1],[1,2],[2,3],[3,4]]},{n:'Lincoln Ave',nodes:[[5,4],[6,3],[7,2],[8,1]]},{n:'Archer Ave',nodes:[[5,7],[6,8],[7,9],[8,10]]}];
+const DSEG=[],DIAGB=new Map(),NDIAG=Array.from({length:(N+1)*(N+1)},()=>[]),DW=80;
+for(const av of AVES)for(let k=0;k<av.nodes.length-1;k++){const[a1,b1]=av.nodes[k],[a2,b2]=av.nodes[k+1],ax=RX[a1]+RWX[a1]/2,ay=RY[b1]+RWY[b1]/2,bx=RX[a2]+RWX[a2]/2,by=RY[b2]+RWY[b2]/2,len=hyp(bx-ax,by-ay);
+ const sg={n:av.n,a:[a1,b1],b:[a2,b2],ax,ay,bx,by,len,ux:(bx-ax)/len,uy:(by-ay)/len,bi:Math.min(a1,a2),bj:Math.min(b1,b2)};sg.id=DSEG.length;DSEG.push(sg);DIAGB.set(sg.bi+','+sg.bj,sg);
+ NDIAG[a1*(N+1)+b1].push({s:sg.id,d:1});NDIAG[a2*(N+1)+b2].push({s:sg.id,d:-1})}
+// distance along a diagonal from a junction centre to where it leaves the junction box
+const boxExit=(i,j,ux,uy)=>Math.min(RWX[i]/2/Math.max(Math.abs(ux),1e-3),RWY[j]/2/Math.max(Math.abs(uy),1e-3));
+function inDiag(x,y,pad){for(const g of DSEG){const dx=x-g.ax,dy=y-g.ay,f=dx*g.ux+dy*g.uy;if(f<0||f>g.len)continue;if(Math.abs(-dx*g.uy+dy*g.ux)<DW/2+(pad||0))return g}return null}
 // ---------- city
 const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];
 const GAS=new Set();for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(PLAN[j][i]==='g')GAS.add(i+','+j);
@@ -58,9 +67,14 @@ function cityB(bl,inn,splits,minA,h0,h1){let ps=[inn];
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
  const x=RX[i]+RWX[i],y=RY[j]+RWY[j],w=BWs[i],h=BHs[j],d=hyp(i-(N-1)/2,j-(N-1)/2)/((N-1)/2*1.15),r=Math.random();
  const ind=(indQ[0]?i>=N-3:i<=2)&&(indQ[1]?j>=N-3:j<=2)&&r<.88;
- const ch=PLAN[j][i];let type={d:'down',c:'city',r:'res',p:'park',f:'field',l:'lot',m:'mall',i:'ind',b:'build',z:'plaza',g:'gas',s:'shore'}[ch]||'city';if(type==='ind'&&r<.2)type='lot';
+ const ch=DIAGB.has(i+','+j)?'w':PLAN[j][i];let type={d:'down',c:'city',r:'res',p:'park',f:'field',l:'lot',m:'mall',i:'ind',b:'build',z:'plaza',g:'gas',s:'shore',w:'wedge'}[ch]||'city';if(type==='ind'&&r<.2)type='lot';
  const bl={x,y,w:type==='shore'?120:w,h,i,j,type,park:type==='park',trees:[],fences:[],stalls:[],islands:[]};blocks.push(bl);grid[i+','+j]=[];
  const inn={x:x+SW,y:y+SW,w:bl.w-2*SW,h:h-2*SW};bl.inn=inn;
+ if(type==='wedge'){const sg=DIAGB.get(i+','+j),back=sg.ux*sg.uy>0;// "\" cuts NW to SE, so the free corners are NE and SW
+  const corners=back?[[x+w,y,-1,1],[x,y+h,1,-1]]:[[x,y,1,1],[x+w,y+h,-1,-1]];
+  for(const[cx0,cy0,sx,sy]of corners){const bw=w*rnd(.26,.33),bh=h*rnd(.26,.33),bx=sx>0?cx0+SW+4:cx0-SW-4-bw,by=sy>0?cy0+SW+4:cy0-SW-4-bh;addB(bl,{x:bx,y:by,w:bw,h:bh,h3:rnd(30,80),inn,biz:1})}
+  const L=hyp(w,h);for(let f=.2;f<.85;f+=.16)for(const sd of[-1,1]){const px=x+w*f,py=back?y+h*f:y+h*(1-f),nx=back?-h/L:h/L,ny=w/L;bl.trees.push({x:px+nx*sd*(DW/2+SW+16),y:py+ny*sd*(DW/2+SW+16),r:rnd(11,16)})}
+  continue}
  if(type==='shore'){for(let ty=y+30;ty<y+h-20;ty+=rnd(46,70))bl.trees.push({x:x+rnd(40,95),y:ty,r:rnd(13,20)});continue}
  if(type==='park'){const n=Math.round(w*h/9000);for(let k=0;k<n;k++){const tx=x+rnd(30,w-30),ty=y+rnd(30,h-30);if(Math.abs(tx-x-w/2)>20&&Math.abs(ty-y-h/2)>20&&hyp(tx-x-w/2,ty-y-h/2)>50)bl.trees.push({x:tx,y:ty,r:rnd(14,24)})}}
  else if(type==='plaza'){for(const[a,c]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]])bl.trees.push({x:x+w*a,y:y+h*c,r:rnd(14,18)})}
@@ -117,10 +131,10 @@ const LAKEW=[];{const add=w=>{LAKEW.push(w);for(let i=cxOf(w.x);i<=N;i++)for(con
  add({x:LX0,y:RY[KR],w:shoreX(RY[KR]+55)-LX0+20,h:RWY[KR],water:1,mouth:1})}
 const LBOATS=Array.from({length:7},()=>{const y=rnd(200,WS-200);return{x:rnd(shoreX(y)+60,WS-30),y,a:rnd(0,7),col:pick(BOATC),sail:Math.random()<.6}});
 for(let k=0;k<5;k++)piers.push({x:RX[1+k*2]+RWX[1+k*2]/2-14,len:rnd(110,170)});
-for(const bl of blocks){const{w,h}=bl;for(const[cx,cy,dx,dy]of[[0,0,-1,-1],[w,0,1,-1],[0,h,-1,1],[w,h,1,1]]){const x=bl.x+cx-dx*7,y=bl.y+cy-dy*7;lamps.push({x,y,hx:x+dx*11,hy:y+dy*11})}
+for(const bl of blocks){const{w,h}=bl;for(const[cx,cy,dx,dy]of[[0,0,-1,-1],[w,0,1,-1],[0,h,-1,1],[w,h,1,1]]){const x=bl.x+cx-dx*Math.min(38,w*.2),y=bl.y+cy-dy*3.5;lamps.push({x,y,hx:x,hy:y+dy*12})}
  if(bl.park||bl.type==='plaza'){for(let k=0;k<3;k++)props.push({k:'bench',x:bl.x+w/2+rnd(-w*.3,w*.3),y:bl.y+h/2+(k%2?40:-40),r:0})}
  if(bl.park)continue;
- for(let k=0;k<4;k++){const s=k%4,al=rnd(30,(s<2?w:h)-30),o=5;let x,y,r;if(s===0){x=bl.x+al;y=bl.y+o;r=0}else if(s===1){x=bl.x+al;y=bl.y+h-o;r=0}else if(s===2){x=bl.x+o;y=bl.y+al;r=Math.PI/2}else{x=bl.x+w-o;y=bl.y+al;r=Math.PI/2}
+ for(let k=0;k<4;k++){const s=k%4,al=rnd(30,(s<2?w:h)-30),o=4;let x,y,r;if(s===0){x=bl.x+al;y=bl.y+o;r=0}else if(s===1){x=bl.x+al;y=bl.y+h-o;r=0}else if(s===2){x=bl.x+o;y=bl.y+al;r=Math.PI/2}else{x=bl.x+w-o;y=bl.y+al;r=Math.PI/2}
   props.push({k:pick(['hydrant','bin','bin','bench']),x,y,r})}}
 for(const bl of blocks){
  if(bl.park)for(let k=0;k<5;k++){const x=bl.x+rnd(30,bl.w-30),y=bl.y+rnd(30,bl.h-30);if(Math.abs(x-bl.x-bl.w/2)>14&&Math.abs(y-bl.y-bl.h/2)>14&&hyp(x-bl.x-bl.w/2,y-bl.y-bl.h/2)>45)hides.push({x,y,k:'bush',r:rnd(0,7)})}
@@ -155,9 +169,10 @@ const PARCELS=[];{const cand=[];
   if(bl.lots)for(const l of bl.lots)if(Math.random()<.35)cand.push({x:l.x+rnd(8,l.w-8),y:l.top?l.y+l.h-10:l.y+10});
   if(bl.yard)cand.push({x:bl.yard.x+rnd(8,bl.yard.w-8),y:bl.yard.y+bl.yard.h-8});if(bl.site)cand.push({x:i.x+rnd(10,i.w-10),y:i.y+i.h-12})}
  for(let k=0;k<8;k++){const y=rnd(120,WS-120);if(Math.abs(y-RY[KR]-55)>90&&!(y>PIER.y-20&&y<PIER.y+PIER.h+20))cand.push({x:rnd(beachX(y)+8,shoreX(y)-14),y})}
- const ok=c=>!inB(c.x,c.y)&&!onRoad(c.x,c.y)&&!hides.some(h=>hyp(h.x-c.x,h.y-c.y)<26);
+ const ok=c=>!inB(c.x,c.y)&&!onRoad(c.x,c.y)&&!inDiag(c.x,c.y,30)&&!hides.some(h=>hyp(h.x-c.x,h.y-c.y)<26);
  cand.sort(()=>Math.random()-.5);for(const c of cand){if(PARCELS.length>=50)break;if(!ok(c))continue;if(PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<300))continue;PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}
  for(const c of cand){if(PARCELS.length>=50)break;if(ok(c)&&!PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<150))PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}}
+for(const L of[lamps,props,hides])for(let k=L.length-1;k>=0;k--)if(inDiag(L[k].x,L[k].y,26))L.splice(k,1);
 Math.random=_mrand;
 function inB(x,y){const L=grid[cxOf(x)+','+cyOf(y)];if(!L)return null;for(const b of L)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return b;return null}
 function solid(o,r){let hit=0;
@@ -175,6 +190,7 @@ function solid(o,r){let hit=0;
 // Name of the street at a point: one road, a corner (A & B), or the nearest road to a sidewalk or building
 function streetAt(x,y){if(x>=LX0+120&&!(y>RY[KR]&&y<RY[KR]+RWY[KR]&&x<shoreX(y)))return x>shoreX(y)?(y>PIER.y&&y<PIER.y+PIER.h&&x<PIER.x+PIER.w?'Ashby Pier':'Lake Ashby'):x>beachX(y)?'Ashby Beach':'Lakefront Park';
  const kx=cxOf(x),ky=cyOf(y),onV=x-RX[kx]<RWX[kx],onH=y-RY[ky]<RWY[ky];
+ {const dg=inDiag(x,y,0);if(dg&&!(onV&&onH))return dg.n}
  if(onV&&onH){if(ky===KR&&kx>RF)return VNAME[kx]+' Bridge';if(kx===RF)return ky===KR?'Ashby River':HNAME[ky]+' Bridge';return VNAME[kx]+' & '+HNAME[ky]}
  if(onV)return VNAME[kx];if(onH)return segH(ky,kx)==='water'||segH(ky,kx)==='lake'&&ky===KR?'Ashby River':segH(ky,kx)==='park'?'Riverwalk':HNAME[ky];
  const dw=x-(RX[kx]+RWX[kx]),de=RX[kx+1]-x,dn=y-(RY[ky]+RWY[ky]),ds=RY[ky+1]-y,m=Math.min(dw,de,dn,ds);

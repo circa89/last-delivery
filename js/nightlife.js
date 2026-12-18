@@ -17,8 +17,8 @@ const sketchy=bl=>bl.type==='ind'||bl.type==='lot'||bl.type==='build'||(bl.i<=3&
 const CREWS=[],WORKERS=[];{const R=srand(4242);
  for(const bl of blocks){if(!sketchy(bl)||bl.type==='shore')continue;if(CREWS.length<11&&R()<.55){let x,y;
    if(bl.lot&&bl.stalls.length&&R()<.5){const s=bl.stalls[Math.floor(R()*bl.stalls.length)];x=s.x;y=s.y}else{x=bl.x+(R()<.5?12:bl.w-12);y=bl.y+(R()<.5?12:bl.h-12)}
-   if(!inB(x,y))CREWS.push({x,y,peds:[],bt:R()*10+4,day:R()<.35,off:0})}
-  else if(WORKERS.length<6&&R()<.35){const x=bl.x+(R()<.5?11:bl.w-11),y=bl.y+bl.h*(.3+R()*.4);if(!inB(x,y))WORKERS.push({x,y,p:null,off:0})}}}
+   if(!inB(x,y)&&!inDiag(x,y,30))CREWS.push({x,y,peds:[],bt:R()*10+4,day:R()<.35,off:0})}
+  else if(WORKERS.length<6&&R()<.35){const x=bl.x+(R()<.5?11:bl.w-11),y=bl.y+bl.h*(.3+R()*.4);if(!inB(x,y)&&!inDiag(x,y,30))WORKERS.push({x,y,p:null,off:0})}}}
 const LINES={deal:['You good?','What you need?','Keep it moving.','Cash first.'],look:['Five-oh!','Cops! Scatter!'],work:['Hey sugar.','Looking for a date?','Slow night, huh?','You lost, baby?','Nice van.']};
 function spawnCrew(c){const d=mkPed(c.x,c.y,{beh:'group',gx:c.x+12,gy:c.y,keep:1,crewD:c,col:'#2a2a33',dark:'#1d1d24',cap:'#111',hp:55});const n=1+Math.floor(Math.random()*2);c.peds=[d];peds.push(d);
  for(let k=0;k<n;k++){const a=rnd(0,7),q={x:c.x+Math.cos(a)*18,y:c.y+Math.sin(a)*18};solid(q,8);const l=mkPed(q.x,q.y,{beh:'group',gx:c.x,gy:c.y,keep:1,crew:c,col:pick(['#3a3f4a','#5a2a2a','#2a4a3a','#8a8a8a']),hp:45});c.peds.push(l);peds.push(l)}}

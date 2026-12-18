@@ -7,7 +7,7 @@ const vtx=(bl,c)=>[0,bl.w,bl.w+bl.h,2*bl.w+bl.h][c];
 function attachRing(p){let best=null,bd=1e9;const i0=cxOf(p.x),j0=cyOf(p.y);for(let i=i0-1;i<=i0;i++)for(let j=j0-1;j<=j0;j++){const bl=blockAt(i,j);if(!bl)continue;
   const cx=clamp(p.x,bl.x,bl.x+bl.w),cy=clamp(p.y,bl.y,bl.y+bl.h),d=hyp(p.x-cx,p.y-cy);if(d<bd){bd=d;best=bl}}
  if(!best)return false;const bl=best,lx=clamp(p.x-bl.x,0,bl.w),ly=clamp(p.y-bl.y,0,bl.h),e=[ly,bl.w-lx,bl.h-ly,lx],m=Math.min(...e),k=e.indexOf(m);
- p.blk=bl;p.o=p.o||rnd(5,SW-5);p.dir=p.dir||pick([1,-1]);p.s=k===0?lx:k===1?bl.w+ly:k===2?bl.w+bl.h+(bl.w-lx):2*bl.w+bl.h+(bl.h-ly);p.ret=1;return true}
+ p.blk=bl;p.o=p.o||rnd(13,SW-8);p.dir=p.dir||pick([1,-1]);p.s=k===0?lx:k===1?bl.w+ly:k===2?bl.w+bl.h+(bl.w-lx):2*bl.w+bl.h+(bl.h-ly);p.ret=1;return true}
 const XOPT=[[[0,-1,3,'ns',0],[-1,0,1,'ew',0]],[[0,-1,2,'ns',0],[1,0,0,'ew',1]],[[0,1,1,'ns',1],[1,0,3,'ew',1]],[[0,1,0,'ns',1],[-1,0,2,'ew',0]]];
 const INT=[[0,0],[1,0],[1,1],[0,1]];
 function canCross(bl,c,o){const kx=bl.i+INT[c][0],ky=bl.j+INT[c][1];if(o[3]==='ns'){const road=bl.j+(o[1]>0?1:0);if(!hLive(road,bl.i))return null;return lightOf(kx,ky,true)==='r'}if(!vLive(bl.i+(o[0]>0?1:0),bl.j))return null;return lightOf(kx,ky,false)==='r'}
