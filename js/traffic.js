@@ -30,7 +30,7 @@ function diagDrive(c,k){let want=c.panic>0?5.2:c.base;if(c.panic>0)c.panic-=k/60
  const ox=c.dg.d>0?g.ax:g.bx,oy=c.dg.d>0?g.ay:g.by,rx=-uy,ry=ux,lat=(c.x-ox)*rx+(c.y-oy)*ry;c.x-=rx*(lat-laneOff(0))*.15;c.y-=ry*(lat-laneOff(0))*.15;c.a=Math.atan2(uy,ux);
  if(c.panic<=0){const chk=o=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*ux+dy*uy,s=Math.abs(-dx*uy+dy*ux);return f>0&&f<c.len/2+(o.len||12)/2+24&&s<c.wid/2+(o.wid||10)/2+2};
   if(!(c.ghost>0))for(const o of cars)if(o!==c&&chk(o)){want=0;break}if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;break}if(want&&chk(P.car||P))want=0;
-  const dist=(n.x-c.x)*ux+(n.y-c.y)*uy,bd=dist-(boxExit(end[0],end[1],ux,uy)+27)-c.len/2;
+  const dist=(n.x-c.x)*ux+(n.y-c.y)*uy,bd=dist-diagStop(end[0],end[1],ux,uy)-c.len/2;
   if(want&&bd>-2&&bd<40&&!(c.stk>4)){let jam=false;for(const o of cars){if(o===c||Math.abs(o.v)>.3)continue;const d2=hyp(o.x-n.x,o.y-n.y);if(d2<Math.max(RWX[end[0]],RWY[end[1]])*.45){jam=true;break}}if(jam)want=Math.min(want,bd<4?0:(bd-4)*.07)}
   if(want&&bd>-2&&bd<60){const s=lightOfD(end[0],end[1]);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3)){want=Math.min(want,bd<4?0:(bd-4)*.07);c.redW=1}}}
  c.v+=clamp(want-c.v,-.25*k,.08*k);unstick(c,k);

@@ -41,6 +41,11 @@ for(const av of AVES)for(let k=0;k<av.nodes.length-1;k++){const[a1,b1]=av.nodes[
  NDIAG[a1*(N+1)+b1].push({s:sg.id,d:1});NDIAG[a2*(N+1)+b2].push({s:sg.id,d:-1})}
 // distance along a diagonal from a junction centre to where it leaves the junction box
 const boxExit=(i,j,ux,uy)=>Math.min(RWX[i]/2/Math.max(Math.abs(ux),1e-3),RWY[j]/2/Math.max(Math.abs(uy),1e-3));
+// How far back from a node a diagonal's full width has cleared the block corner: the crosswalk goes just past this, the stop line behind it.
+const _dcl=new Map();function diagClear(i,j,ux,uy){const key=i+','+j+','+Math.sign(ux)+','+Math.sign(uy);if(_dcl.has(key))return _dcl.get(key);
+ const nx=RX[i]+RWX[i]/2,ny=RY[j]+RWY[j]/2,sx=Math.sign(ux),sy=Math.sign(uy),cx=nx-sx*RWX[i]/2,cy=ny-sy*RWY[j]/2;let r=120;
+ for(let s=0;s<400;s++){let ok=true;for(const k of[-1,1]){const x=nx-ux*s-uy*k*DW/2,y=ny-uy*s+ux*k*DW/2;if((cx-x)*sx<0||(cy-y)*sy<0){ok=false;break}}if(ok){r=s;break}}_dcl.set(key,r);return r}
+const diagStop=(i,j,ux,uy)=>diagClear(i,j,ux,uy)+26;
 function inDiag(x,y,pad){for(const g of DSEG){const dx=x-g.ax,dy=y-g.ay,f=dx*g.ux+dy*g.uy;if(f<0||f>g.len)continue;if(Math.abs(-dx*g.uy+dy*g.ux)<DW/2+(pad||0))return g}return null}
 // ---------- city
 const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];

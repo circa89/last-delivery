@@ -301,7 +301,7 @@ const SCOL=['255,60,50','255,190,40','70,255,120'];
 function sigPools(visR){// a soft pool of the live colour on the road where each approach stops
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-80,RY[j]-80,RWX[i]+160,RWY[j]+160))continue;
   for(const m of A){const on=lightOf(i,j,m.hor)==='r'?0:lightOf(i,j,m.hor)==='y'?1:2,r=m.gr*1.1,g=ctx.createRadialGradient(m.gx,m.gy,0,m.gx,m.gy,r);g.addColorStop(0,'rgba('+SCOL[on]+',.2)');g.addColorStop(1,'rgba('+SCOL[on]+',0)');ctx.fillStyle=g;ctx.fillRect(m.gx-r,m.gy-r,r*2,r*2)}}}
-function diagPools(){for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a,ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]);if(!hasSig(end[0],end[1]))continue;const st=lightOfD(end[0],end[1]),on=st==='r'?0:st==='y'?1:2,e=boxExit(end[0],end[1],ux,uy)+40,x=n.x-ux*e-uy*LW/2,y=n.y-uy*e+ux*LW/2,r=DW/2*1.1,gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+SCOL[on]+',.22)');gr.addColorStop(1,'rgba('+SCOL[on]+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}}
+function diagPools(){for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a,ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]);if(!hasSig(end[0],end[1]))continue;const st=lightOfD(end[0],end[1]),on=st==='r'?0:st==='y'?1:2,e=diagStop(end[0],end[1],ux,uy)+14,x=n.x-ux*e-uy*LW/2,y=n.y-uy*e+ux*LW/2,r=DW/2*1.1,gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+SCOL[on]+',.22)');gr.addColorStop(1,'rgba('+SCOL[on]+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}}
 function sigHead(x,y,fx,fy,on,H){const col=SCOL[on],top=y-H;
    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+2,y+2,3.5,2,0,0,7);ctx.fill();
    ctx.strokeStyle='#3c3e44';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,top+9);ctx.stroke();
@@ -315,7 +315,7 @@ function sigHead(x,y,fx,fy,on,H){const col=SCOL[on],top=y-H;
     const f=fx;ctx.fillStyle='#16171a';ctx.fillRect(x-2.5,top-10,5,20);ctx.fillStyle='#d9b20e';ctx.fillRect(x-(f>0?3.5:-2.5),top-11,1,22);
     for(let k=0;k<3;k++){const ly=top-6+k*6;ctx.fillStyle='#0b0b0d';ctx.fillRect(f>0?x+2.5:x-6.5,ly-2.6,4,1.4);
      if(k===on){const ex=x+f*5,g=ctx.createRadialGradient(ex,ly,0,ex,ly,9);g.addColorStop(0,'rgba('+col+',.95)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(ex-9,ly-9,18,18)}}}}
-const DSIG=[];for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a;if(!hasSig(end[0],end[1]))continue;const ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]),e=boxExit(end[0],end[1],ux,uy)+31,o=DW/2+8;
+const DSIG=[];for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a;if(!hasSig(end[0],end[1]))continue;const ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]),e=diagStop(end[0],end[1],ux,uy)+4,o=DW/2+12;
  DSIG.push({i:end[0],j:end[1],x:n.x-ux*e-uy*o,y:n.y-uy*e+ux*o,fx:-ux,fy:-uy})}
 function drawDiagSignals(visR){const H=30*HT/SQ+6;for(const d of DSIG){if(!visR(d.x-20,d.y-H-30,40,H+50))continue;const st=lightOfD(d.i,d.j);sigHead(d.x,d.y,d.fx,d.fy,st==='r'?0:st==='y'?1:2,H)}}
 function drawSignals(visR){const H=30*HT/SQ+6;drawDiagSignals(visR);
@@ -340,8 +340,8 @@ function drawDiags(visR){for(const g of DSEG){const bl=blocks[g.bi*N+g.bj];if(!v
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-L/2,-DW/2-SW-3,L,DW+2*SW+6);ctx.fillStyle=PAT.walk;ctx.fillRect(-L/2,-DW/2-SW,L,DW+2*SW);ctx.strokeStyle='rgba(45,40,34,.32)';ctx.lineWidth=1.1;ctx.beginPath();for(let u=-L/2;u<=L/2;u+=SW){ctx.moveTo(u,-DW/2-SW);ctx.lineTo(u,-DW/2);ctx.moveTo(u,DW/2);ctx.lineTo(u,DW/2+SW)}ctx.stroke();ctx.fillStyle='rgba(225,220,210,.55)';ctx.fillRect(-L/2,-DW/2-4.5,L,2.5);ctx.fillRect(-L/2,DW/2+2,L,2.5);ctx.fillStyle='#6d6a63';ctx.fillRect(-L/2,-DW/2-2,L,DW+4);ctx.fillStyle=PAT.asp;ctx.fillRect(-L/2,-DW/2,L,DW);
  ctx.strokeStyle='rgba(235,235,225,.55)';ctx.lineWidth=2;ctx.beginPath();for(const o of[-DW/2+7,DW/2-7]){ctx.moveTo(-L/2,o);ctx.lineTo(L/2,o)}ctx.stroke();
  ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();ctx.moveTo(-L/2+40,0);ctx.lineTo(L/2-40,0);ctx.stroke();ctx.setLineDash([]);
- const sA=boxExit(g.a[0],g.a[1],g.ux,g.uy)+27,sB=boxExit(g.b[0],g.b[1],g.ux,g.uy)+27;ctx.fillStyle='rgba(245,245,240,.85)';ctx.fillRect(L/2-sB-3,2,3,DW/2-4);ctx.fillRect(-L/2+sA,-DW/2+2,3,DW/2-4);
- ctx.fillStyle='rgba(240,240,232,.6)';for(let s2=-DW/2+8;s2<DW/2-8;s2+=11){ctx.fillRect(L/2-sB+6,s2,16,6);ctx.fillRect(-L/2+sA-22,s2,16,6)}
+ const sA=diagStop(g.a[0],g.a[1],-g.ux,-g.uy),sB=diagStop(g.b[0],g.b[1],g.ux,g.uy);ctx.fillStyle='rgba(245,245,240,.85)';ctx.fillRect(L/2-sB-3,2,3,DW/2-4);ctx.fillRect(-L/2+sA,-DW/2+2,3,DW/2-4);
+ ctx.fillStyle='rgba(240,240,232,.78)';for(let s2=-DW/2+6;s2<DW/2-10;s2+=13){ctx.fillRect(L/2-sB+6,s2,17,7.5);ctx.fillRect(-L/2+sA-23,s2,17,7.5)}
  ctx.font='700 15px Rubik,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.17)';const flip=Math.abs(ang)>Math.PI/2;ctx.save();if(flip)ctx.rotate(Math.PI);ctx.fillText(g.n.toUpperCase(),0,flip?LW/2+1:-LW/2+1);ctx.restore();
  ctx.restore()}}
 // Road surface markings
