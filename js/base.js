@@ -1,0 +1,130 @@
+// Last Delivery: Setup, helpers, city generation and collision
+const $=id=>document.getElementById(id);
+const cv=$('g'),ctx=cv.getContext('2d'),mm=$('mm'),mx=mm.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
+addEventListener('resize',resize);resize();
+
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
+const ad=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
+const N=9,R=110,SW=22,GOAL=100000,AW=34;
+const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*300/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*300-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs)}
+const RX=[0],RY=[0];for(let i=0;i<N;i++){RX.push(RX[i]+R+BWs[i]);RY.push(RY[i]+R+BHs[i])}
+const WS=RX[N]+R;
+const CXL=new Int16Array(Math.ceil(WS/8)+2).fill(N),CYL=new Int16Array(Math.ceil(WS/8)+2).fill(N);
+for(let i=0;i<N;i++){for(let x=RX[i];x<RX[i+1];x+=8)CXL[x>>3]=i;for(let y=RY[i];y<RY[i+1];y+=8)CYL[y>>3]=i}
+const cxOf=x=>CXL[clamp(x>>3,0,CXL.length-1)],cyOf=y=>CYL[clamp(y>>3,0,CYL.length-1)];
+
+// ---------- city
+const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];
+const GAS=new Set();while(GAS.size<3){const i=1+Math.floor(Math.random()*(N-2)),j=1+Math.floor(Math.random()*(N-2));if(!(i===4&&j===4)&&!(i===4&&j===3))GAS.add(i+','+j)}
+const ROOF=['#6b6f7a','#7d5a48','#4d6170','#747058','#5b4e66','#6a4545','#4a5f52','#857d73','#5c5f66'];
+const WALLS=['#b9a68f','#8f8a84','#a0624a','#6f7d8c','#c2b8a3','#7d6b5d','#94503c','#a7a49c'];
+const indQ=[Math.random()<.5,Math.random()<.5],KR=6,canal=[],boats=[],piers=[];
+function addB(bl,o){const b=Object.assign({col:pick(ROOF),wall:pick(WALLS),h3:rnd(34,125),seed:Math.random()*1e6|0,ac:[]},o);blds.push(b);grid[bl.i+','+bl.j].push(b);return b}
+function genLot(bl,R0,noTop){const SA=32,AIS=32,DEP=42,SWD=24,x0=R0.x+SA+12,x1=x0+Math.floor((R0.x+R0.w-SA-12-x0)/SWD)*SWD,rows=[],aisles=[];let y=R0.y+4;
+ if(noTop){aisles.push(y);y+=AIS}else{rows.push({y,nose:-1});y+=DEP;aisles.push(y);y+=AIS}
+ while(y+DEP*2+AIS+DEP<=R0.y+R0.h-4){rows.push({y,nose:1},{y:y+DEP,nose:-1,back:1});y+=DEP*2;aisles.push(y);y+=AIS}
+ if(y+DEP<=R0.y+R0.h-2)rows.push({y,nose:1});
+ for(const r of rows)for(let x=x0;x+SWD<=x1;x+=SWD)bl.stalls.push({x:x+SWD/2,y:r.y+DEP/2,a:r.nose*Math.PI/2});
+ bl.lot={R0,SA,x0,x1,rows,aisles,DEP,AIS,drives:[{x:R0.x+4,w:SA-8},{x:R0.x+R0.w-SA+4,w:SA-8}]};
+ for(const r of rows){if(r.back)continue;const h=rows.some(q=>q.back&&q.y===r.y+DEP)?DEP*2:DEP;for(const ix of[x0-11,x1+1]){bl.islands.push({x:ix,y:r.y+2,w:10,h:h-4});if(h>DEP)bl.trees.push({x:ix+5,y:r.y+h/2,r:8})}}
+ for(const ay of aisles)for(const lx of[R0.x+SA/2,R0.x+R0.w-SA/2])if(Math.random()<.5)lamps.push({x:lx,y:ay+AIS/2,hx:lx,hy:ay+AIS/2})}
+function cityB(bl,inn,splits,minA,h0,h1){let ps=[inn];
+ for(let k=0;k<splits;k++){const p=ps.shift();if(p.w*p.h<minA||Math.random()<.2){ps.push(p);continue}
+  if(p.w>p.h){const c=p.w*rnd(.38,.62);ps.push({x:p.x,y:p.y,w:c-AW/2,h:p.h},{x:p.x+c+AW/2,y:p.y,w:p.w-c-AW/2,h:p.h});alleys.push({x:p.x+c-AW/2,y:p.y,w:AW,h:p.h,v:1})}
+  else{const c=p.h*rnd(.38,.62);ps.push({x:p.x,y:p.y,w:p.w,h:c-AW/2},{x:p.x,y:p.y+c+AW/2,w:p.w,h:p.h-c-AW/2});alleys.push({x:p.x,y:p.y+c-AW/2,w:p.w,h:AW,v:0})}}
+ for(const p of ps){const b=addB(bl,{...p,h3:rnd(h0,h1),inn,biz:1,
+   tower:p.w>70&&p.h>70&&Math.random()<.2?{x:rnd(22,p.w-22),y:rnd(22,p.h-22)}:null,
+   sky:p.w>80&&p.h>50&&Math.random()<.35?{x:rnd(10,p.w-52),y:rnd(10,p.h-32),w:rnd(22,40),h:rnd(12,20)}:null});
+  if(b.w>48&&b.h>40)for(let k=0;k<Math.floor(rnd(0,4));k++)b.ac.push({x:rnd(10,b.w-26),y:rnd(10,b.h-22)})}}
+for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+ const x=RX[i]+R,y=RY[j]+R,w=BWs[i],h=BHs[j],d=hyp(i-(N-1)/2,j-(N-1)/2)/((N-1)/2*1.15),r=Math.random();
+ const ind=(indQ[0]?i>=N-3:i<=2)&&(indQ[1]?j>=N-3:j<=2)&&r<.88;
+ let type=GAS.has(i+','+j)?'gas':i===4&&j===4?'down':ind?(Math.random()<.22?'lot':Math.random()<.15?'build':'ind'):d<.36?(r<.1?'plaza':r<.17?'build':'down'):d>.7?(r<.1?'park':r<.15?'field':'res'):(r<.08?'park':r<.13?'lot':r<.19?'build':r<.25?'mall':r<.29?'field':'city');
+ const bl={x,y,w,h,i,j,type,park:type==='park',trees:[],fences:[],stalls:[],islands:[]};blocks.push(bl);grid[i+','+j]=[];
+ const inn={x:x+SW,y:y+SW,w:w-2*SW,h:h-2*SW};bl.inn=inn;
+ if(type==='park'){const n=Math.round(w*h/9000);for(let k=0;k<n;k++){const tx=x+rnd(30,w-30),ty=y+rnd(30,h-30);if(Math.abs(tx-x-w/2)>20&&Math.abs(ty-y-h/2)>20&&hyp(tx-x-w/2,ty-y-h/2)>50)bl.trees.push({x:tx,y:ty,r:rnd(14,24)})}}
+ else if(type==='plaza'){for(const[a,c]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]])bl.trees.push({x:x+w*a,y:y+h*c,r:rnd(14,18)})}
+ else if(type==='lot')genLot(bl,inn);
+ else if(type==='mall'){const mh=Math.min(inn.h*.5,150),b=addB(bl,{x:inn.x+12,y:inn.y,w:inn.w-24,h:mh,h3:44,col:'#c9c3b5',wall:'#d8d0c0',inn,mall:1});bl.mallB=b;genLot(bl,{x:inn.x,y:inn.y+mh+2,w:inn.w,h:inn.h-mh-2},true)}
+ else if(type==='field'){bl.field=1;addB(bl,{x:inn.x+inn.w*.2,y:inn.y+2,w:inn.w*.6,h:16,h3:12,col:'#9a9fa6',wall:'#7d8187',bleach:1});for(const[a,c]of[[.08,.1],[.92,.1],[.08,.9],[.92,.9]])bl.trees.push({x:inn.x+inn.w*a,y:inn.y+inn.h*c,r:rnd(11,15)})}
+ else if(type==='build'){bl.site=1;const fw=inn.w*rnd(.45,.6),fh=inn.h*rnd(.45,.6),fx=inn.x+rnd(10,inn.w-fw-10),fy=inn.y+rnd(10,inn.h-fh-10);addB(bl,{x:fx,y:fy,w:fw,h:fh,h3:rnd(40,90),col:'#6f7378',wall:'#8a8f96',frame:1});
+  bl.crane={x:fx+fw+12>inn.x+inn.w-10?fx-12:fx+fw+12,y:fy+fh/2,len:Math.max(fw,fh)*1.1,a:rnd(0,7)};for(let k=0;k<3;k++)addB(bl,{x:inn.x+8+k*13,y:inn.y+inn.h-18,w:11,h:11,h3:8,xp:'barrel',hp:35,col:'#b8321f',wall:'#7a1f14'});
+  addB(bl,{x:inn.x+inn.w-22,y:inn.y+6,w:12,h:12,h3:16,col:'#2a64c4',wall:'#1f4a90'})}
+ else if(type==='down')cityB(bl,inn,4,9000,95,215);
+ else if(type==='city')cityB(bl,inn,3,14000,34,125);
+ else if(type==='ind'){const vert=inn.w>inn.h,k=rnd(.55,.68);let wh,yard;
+  if(vert){wh={x:inn.x,y:inn.y,w:inn.w*k,h:inn.h};yard={x:inn.x+inn.w*k+18,y:inn.y,w:inn.w*(1-k)-18,h:inn.h}}else{wh={x:inn.x,y:inn.y,w:inn.w,h:inn.h*k};yard={x:inn.x,y:inn.y+inn.h*k+18,w:inn.w,h:inn.h*(1-k)-18}}
+  addB(bl,{...wh,h3:rnd(28,48),col:pick(['#9aa0a6','#7f8a93','#a39a8a','#8a8f80']),wall:pick(['#8d8f91','#6d7a85','#a58c6f']),inn,ware:1,biz:1});bl.yard=yard;
+  for(let k=0;k<3;k++)addB(bl,{x:yard.x+yard.w-14-k*13,y:yard.y+2,w:11,h:11,h3:8,xp:'barrel',hp:35,col:'#b8321f',wall:'#7a1f14'});
+  for(let yy=yard.y+18;yy+14<yard.y+yard.h-6;yy+=26)for(let xx=yard.x+8;xx+36<yard.x+yard.w-6;xx+=44)if(Math.random()<.6)addB(bl,{x:xx,y:yy,w:36,h:14,h3:16,col:pick(['#b03a2e','#2a6bb5','#d68a1a','#2e8b57','#7a3d8c','#5d6d7e']),wall:'#555',cont:1})}
+ else if(type==='gas'){const sh=Math.min(64,inn.h*.3),st={x:inn.x+inn.w*.18,y:inn.y,w:inn.w*.64,h:sh};const b=addB(bl,{...st,h3:26,col:'#d9d4c8',wall:'#ece5d6',inn,gasStore:1});
+  const can={x:inn.x+inn.w*.1,y:st.y+sh+34,w:inn.w*.8,h:Math.min(96,inn.h-sh-52)};bl.can=can;bl.gasDoor={x:st.x+st.w/2,y:st.y+sh+11,side:'s',b};
+  for(const fy of[.3,.72])for(let k=1;k<=3;k++){const px=can.x+can.w*k/4,py=can.y+can.h*fy;addB(bl,{x:px-6,y:py-9,w:12,h:18,h3:10,xp:'pump',hp:70,col:'#c8302a',wall:'#9a2420'})}
+  for(let k=0;k<2;k++)addB(bl,{x:st.x+st.w+8+k*14,y:st.y+8,w:11,h:11,h3:8,xp:'barrel',hp:35,col:'#b8321f',wall:'#7a1f14'})}
+ else{const rows=inn.h>230?2:1,rh=inn.h/rows;bl.lots=[];bl.dstalls=[];
+  const ROOFS=['#5a3b2e','#3e4a5a','#6b2f2a','#4a4a4a','#2f4a3a','#6a5a4a','#7a4b3a','#38404f'],WALLH=['#e8e1d1','#cfd8dc','#f0d9a8','#b9cfc0','#e6c3b3','#d7c4e0','#c9b7a0','#a8b8c8'];
+  for(let rI=0;rI<rows;rI++){const top=rI===0;let lx=inn.x;
+   while(lx<inn.x+inn.w-60){let lw=Math.min(rnd(115,170),inn.x+inn.w-lx);if(inn.x+inn.w-lx-lw<95)lw=inn.x+inn.w-lx;
+    const lot={x:lx,y:top?inn.y:inn.y+inn.h-rh,w:lw,h:rh,top,tint:pick(['rgba(120,160,60,.12)','rgba(60,90,30,.14)','rgba(170,160,80,.1)','rgba(0,0,0,0)'])};bl.lots.push(lot);
+    if(Math.random()<.12){lot.empty=1;lot.garden=Math.random()<.6}
+    else{const set=rnd(14,30),hw=clamp(rnd(58,lw-40),48,lw-36),hh=clamp(rnd(50,80),36,rh-set-28),hx=lx+rnd(6,Math.max(7,lw-hw-30)),hy=top?lot.y+set:lot.y+lot.h-set-hh,roofc=pick(ROOFS),wallc=pick(WALLH),h3=rnd(20,32);
+     addB(bl,{x:hx,y:hy,w:hw,h:hh,h3,col:roofc,wall:wallc,house:1});
+     if(Math.random()<.5){const ww=rnd(20,Math.min(42,hw*.5)),wh=Math.min(rnd(16,34),(top?lot.y+lot.h-(hy+hh):hy-lot.y)-16);if(wh>14){const wx=Math.random()<.5?hx:hx+hw-ww;addB(bl,{x:wx,y:top?hy+hh:hy-wh,w:ww,h:wh,h3:h3-5,col:roofc,wall:wallc,house:1})}}
+     const dx=hx+hw+3+23<=lx+lw-2?hx+hw+3:null;
+     if(dx!==null){lot.drive=top?{x:dx,y:lot.y,w:23,h:hy+hh-lot.y}:{x:dx,y:hy,w:23,h:lot.y+lot.h-hy};if(Math.random()<.5)bl.dstalls.push({x:dx+11.5,y:top?lot.y+26:lot.y+lot.h-26,a:top?-Math.PI/2:Math.PI/2})}
+     const by=top?hy+hh+8:lot.y+8,byh=top?lot.y+lot.h-(hy+hh)-14:hy-lot.y-16;
+     if(byh>28){if(Math.random()<.3&&lw>80){const pw=rnd(30,42),ph=Math.min(rnd(18,24),byh-6);lot.pool={x:lx+rnd(8,lw-pw-30),y:by+rnd(0,byh-ph),w:pw,h:ph}}
+      else if(Math.random()<.35)addB(bl,{x:lx+lw-24,y:top?by+byh-16:by,w:16,h:14,h3:12,col:'#6b5444',wall:'#8a7058',house:1,shed:1});
+      if(Math.random()<.55)bl.trees.push({x:lx+rnd(14,lw-14),y:by+byh/2,r:rnd(10,16)})}
+     if(Math.random()<.3){lot.hedge=1;hides.push({x:lx+lw/2,y:top?lot.y+5:lot.y+lot.h-5,k:'bush',r:0})}}
+    if(lx>inn.x)bl.fences.push([lx,lot.y,lx,lot.y+lot.h]);lx+=lw}
+   if(rows===2&&rI===0)bl.fences.push([inn.x,inn.y+rh,inn.x+inn.w,inn.y+rh])}}
+}
+
+for(let i=0;i<N;i++){const w={x:RX[i]+R,y:RY[KR],w:BWs[i],h:R,water:1};canal.push(w);grid[i+','+KR].push(w);if(Math.random()<.4)boats.push({seg:w,x:w.x+rnd(30,w.w-30),dir:pick([1,-1]),col:pick(['#f2f2f2','#c4302b','#2a64c4','#e0b12a'])})}
+for(let k=0;k<5;k++)piers.push({x:RX[1+k*2]+R/2-14,len:rnd(110,170)});
+for(const bl of blocks){const{w,h}=bl;for(const[cx,cy,dx,dy]of[[0,0,-1,-1],[w,0,1,-1],[0,h,-1,1],[w,h,1,1]]){const x=bl.x+cx-dx*7,y=bl.y+cy-dy*7;lamps.push({x,y,hx:x+dx*11,hy:y+dy*11})}
+ if(bl.park||bl.type==='plaza'){for(let k=0;k<3;k++)props.push({k:'bench',x:bl.x+w/2+rnd(-w*.3,w*.3),y:bl.y+h/2+(k%2?40:-40),r:0})}
+ if(bl.park)continue;
+ for(let k=0;k<4;k++){const s=k%4,al=rnd(30,(s<2?w:h)-30),o=5;let x,y,r;if(s===0){x=bl.x+al;y=bl.y+o;r=0}else if(s===1){x=bl.x+al;y=bl.y+h-o;r=0}else if(s===2){x=bl.x+o;y=bl.y+al;r=Math.PI/2}else{x=bl.x+w-o;y=bl.y+al;r=Math.PI/2}
+  props.push({k:pick(['hydrant','bin','bin','bench']),x,y,r})}}
+for(const bl of blocks){
+ if(bl.park)for(let k=0;k<5;k++){const x=bl.x+rnd(30,bl.w-30),y=bl.y+rnd(30,bl.h-30);if(Math.abs(x-bl.x-bl.w/2)>14&&Math.abs(y-bl.y-bl.h/2)>14&&hyp(x-bl.x-bl.w/2,y-bl.y-bl.h/2)>45)hides.push({x,y,k:'bush',r:rnd(0,7)})}
+ if(bl.type==='res')for(let k=0;k<3;k++){for(let n=0;n<8;n++){const x=bl.inn.x+rnd(10,bl.inn.w-10),y=bl.inn.y+rnd(10,bl.inn.h-10);if(!inB(x,y)&&![...blds].some(b=>b.house&&x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)){hides.push({x,y,k:'bush',r:rnd(0,7)});break}}}
+ if(bl.type==='ind'&&bl.yard)hides.push({x:bl.yard.x+bl.yard.w-12,y:bl.yard.y+bl.yard.h-10,k:'dump',r:0})}
+for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(q!==KR)holes.push({x:RX[i]+R+rnd(40,BWs[i]-40),y:RY[q]+R/2+rnd(-20,20),steam:Math.random()<.2});holes.push({x:RX[q]+R/2+rnd(-20,20),y:RY[i]+R+rnd(40,BHs[i]-40)})}
+function edgeSpot(b){const i=b.inn,o=11;
+ if(b.y+b.h>=i.y+i.h-1)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
+ if(b.y<=i.y+1)return{x:b.x+b.w/2,y:i.y-o,side:'n'};
+ if(b.x<=i.x+1)return{x:i.x-o,y:b.y+b.h/2,side:'w'};
+ return{x:i.x+i.w+o,y:b.y+b.h/2,side:'e'}}
+{
+ const STORES=[['Corner Mart','mart'],['Liquor Barn','liquor'],['Pawn King','pawn'],['Donut Hut','donut'],['Cell Shack','phone'],['Taco Loco','taco'],['Vape Cave','vape'],['Green Leaf','weed'],['Burger Bros','burger']],BANKS=['First Lakes Bank','Badger Savings','Union Trust'];
+ const biz=blds.filter(b=>b.biz&&!b.ware&&!b.xp&&!b.mall),bySize=biz.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
+ bySize.slice(0,3).forEach((b,k)=>{b.bank=1;b.h3=Math.max(b.h3,rnd(165,200));b.wall='#d8d2c4';b.col='#8a8f96';spots.push({...edgeSpot(b),b,n:BANKS[k],menu:'bank',val:[18000,30000],heat:12,need:4.5,cd:0})});
+ const rest=bySize.slice(3).sort(()=>Math.random()-.5);rest.slice(9,13).forEach(b=>{b.thrift=1;thrifts.push({...edgeSpot(b),b,cd:0,n:'Thrift store',menu:'thrift'})});
+ rest.slice(0,9).forEach((b,k)=>{b.shop=1;b.sname=STORES[k][0];spots.push({...edgeSpot(b),b,n:STORES[k][0],menu:STORES[k][1],val:[1500,4000],heat:5,need:2.5,cd:0})});
+ for(const bl of blocks)if(bl.mallB){const b=bl.mallB;b.shop=1;spots.push({x:b.x+b.w/2,y:b.y+b.h+11,side:'s',b,n:'MegaMart',menu:'mart',val:[3000,6000],heat:6,need:3,cd:0})}
+ for(const bl of blocks)if(bl.gasDoor){const g=bl.gasDoor;g.b.shop=1;g.b.sname='Gas-N-Go';spots.push({x:g.x,y:g.y,side:'s',b:g.b,n:'Gas-N-Go',menu:'gas',val:[1200,3000],heat:5,need:2.5,cd:0})}
+}
+for(const al of alleys){const n=Math.random()<.3?1:0;for(let k=0;k<n;k++){for(let tries=0;tries<6;tries++){const side=Math.random()<.5?-1:1;let x,y,r;
+  if(al.v){x=al.x+al.w/2+side*(al.w/2-8);y=al.y+rnd(26,al.h-26);r=Math.PI/2}else{y=al.y+al.h/2+side*(al.h/2-8);x=al.x+rnd(26,al.w-26);r=0}
+  if(!spots.some(q=>hyp(q.x-x,q.y-y)<(q.menu==='bank'?320:170))&&!thrifts.some(q=>hyp(q.x-x,q.y-y)<170)&&!hides.some(q=>hyp(q.x-x,q.y-y)<40)){hides.push({x,y,k:'dump',r});break}}}}
+{const parks=blocks.filter(b=>b.park).sort(()=>Math.random()-.5),als=alleys.slice().sort(()=>Math.random()-.5);
+ for(const b of parks.slice(0,2))dealers.push({x:b.x+b.w/2+30,y:b.y+b.h/2+30,n:'Street dealer',menu:'dealer'});
+ for(const a of als.slice(0,2))dealers.push({x:a.x+a.w/2,y:a.y+a.h/2,n:'Street dealer',menu:'dealer'})}
+function inB(x,y){const L=grid[cxOf(x)+','+cyOf(y)];if(!L)return null;for(const b of L)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return b;return null}
+function solid(o,r){let hit=0;
+ if(o.x<r){o.x=r;hit=1}if(o.y<r){o.y=r;hit=1}if(o.x>WS-r){o.x=WS-r;hit=1}if(o.y>WS-r){o.y=WS-r;hit=1}
+ const gi=cxOf(o.x),gj=cyOf(o.y);
+ for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const L=grid[i+','+j];if(!L)continue;
+  for(const b of L){const cx=clamp(o.x,b.x,b.x+b.w),cy=clamp(o.y,b.y,b.y+b.h),dx=o.x-cx,dy=o.y-cy,d=dx*dx+dy*dy;
+   if(d>=r*r)continue;hit=1;
+   if(d<1e-6){const l=o.x-b.x,rr=b.x+b.w-o.x,u=o.y-b.y,dn=b.y+b.h-o.y,m=Math.min(l,rr,u,dn);
+    if(m===l)o.x=b.x-r;else if(m===rr)o.x=b.x+b.w+r;else if(m===u)o.y=b.y-r;else o.y=b.y+b.h+r}
+   else{const dd=Math.sqrt(d);o.x=cx+dx/dd*r;o.y=cy+dy/dd*r}}}
+ return hit}
+
