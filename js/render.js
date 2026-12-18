@@ -368,9 +368,9 @@ function glowSignals(visR,gs){const H=30*HT/SQ+6;for(const d of DSIG){if(!visR(d
 function drawDiags(visR){for(const g of DSEG){const bl=blocks[g.bi*N+g.bj];if(!visR(bl.x-10,bl.y-10,bl.w+20,bl.h+20))continue;
  ctx.save();ctx.beginPath();ctx.rect(bl.x,bl.y,bl.w,bl.h);ctx.clip();const ang=Math.atan2(g.uy,g.ux),L=g.len;ctx.translate((g.ax+g.bx)/2,(g.ay+g.by)/2);ctx.rotate(ang);
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-L/2,-DW/2-SW-3,L,DW+2*SW+6);ctx.fillStyle=PAT.walk;ctx.fillRect(-L/2,-DW/2-SW,L,DW+2*SW);ctx.strokeStyle='rgba(45,40,34,.32)';ctx.lineWidth=1.1;ctx.beginPath();for(let u=-L/2;u<=L/2;u+=SW){ctx.moveTo(u,-DW/2-SW);ctx.lineTo(u,-DW/2);ctx.moveTo(u,DW/2);ctx.lineTo(u,DW/2+SW)}ctx.stroke();ctx.fillStyle='rgba(225,220,210,.55)';ctx.fillRect(-L/2,-DW/2-4.5,L,2.5);ctx.fillRect(-L/2,DW/2+2,L,2.5);ctx.fillStyle='#6d6a63';ctx.fillRect(-L/2,-DW/2-2,L,DW+4);ctx.fillStyle=PAT.asp;ctx.fillRect(-L/2,-DW/2,L,DW);
- ctx.strokeStyle='rgba(235,235,225,.55)';ctx.lineWidth=2;ctx.beginPath();for(const o of[-DW/2+7,DW/2-7]){ctx.moveTo(-L/2,o);ctx.lineTo(L/2,o)}ctx.stroke();
- ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();ctx.moveTo(-L/2+40,0);ctx.lineTo(L/2-40,0);ctx.stroke();ctx.setLineDash([]);
- const sA=diagStop(g.a[0],g.a[1],-g.ux,-g.uy),sB=diagStop(g.b[0],g.b[1],g.ux,g.uy);ctx.fillStyle='rgba(245,245,240,.85)';ctx.fillRect(L/2-sB-3,2,3,DW/2-4);ctx.fillRect(-L/2+sA,-DW/2+2,3,DW/2-4);
+ const sA=diagStop(g.a[0],g.a[1],-g.ux,-g.uy),sB=diagStop(g.b[0],g.b[1],g.ux,g.uy);
+ ctx.strokeStyle='rgba(235,235,225,.55)';ctx.lineWidth=2;ctx.beginPath();for(const o of[-DW/2+7,DW/2-7]){ctx.moveTo(-L/2+sA,o);ctx.lineTo(L/2-sB,o)}ctx.stroke();
+ ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();ctx.moveTo(-L/2+sA+6,0);ctx.lineTo(L/2-sB-6,0);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(245,245,240,.85)';ctx.fillRect(L/2-sB-3,2,3,DW/2-4);ctx.fillRect(-L/2+sA,-DW/2+2,3,DW/2-4);
  ctx.fillStyle='rgba(240,240,232,.78)';for(let s2=-DW/2+6;s2<DW/2-10;s2+=13){ctx.fillRect(L/2-sB+6,s2,17,7.5);ctx.fillRect(-L/2+sA-23,s2,17,7.5)}
  ctx.font='700 15px Rubik,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.17)';const flip=Math.abs(ang)>Math.PI/2;ctx.save();if(flip)ctx.rotate(Math.PI);ctx.fillText(g.n.toUpperCase(),0,flip?LW/2+1:-LW/2+1);ctx.restore();
  ctx.restore()}}
@@ -383,13 +383,13 @@ function drawRoads(x0,x1,y0,y1,visR){
  // curb edge lines
  ctx.lineWidth=2;ctx.strokeStyle='rgba(235,235,225,.55)';ctx.beginPath();
  for(let q=0;q<=N;q++){const ry=RY[q],hw=RWY[q],rx=RX[q],vw=RWX[q];
-  for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1],a2=RY[i]+RWY[i],b2=RY[i+1];
+  for(let i=0;i<N;i++){const a=RX[i]+RWX[i]+armBack(i,q,'e'),b=RX[i+1]-armBack(i+1,q,'w'),a2=RY[i]+RWY[i]+armBack(q,i,'s'),b2=RY[i+1]-armBack(q,i+1,'n');
    if(hLive(q,i)&&ry+hw>y0&&ry<y1&&!(b<x0||a>x1)){ctx.moveTo(a,ry+7);ctx.lineTo(b,ry+7);ctx.moveTo(a,ry+hw-7);ctx.lineTo(b,ry+hw-7)}
    if(vLive(q,i)&&rx+vw>x0&&rx<x1&&!(b2<y0||a2>y1)){ctx.moveTo(rx+7,a2);ctx.lineTo(rx+7,b2);ctx.moveTo(rx+vw-7,a2);ctx.lineTo(rx+vw-7,b2)}}}
  ctx.stroke();
  // centre lines: dashed yellow on streets, double solid yellow on avenues
  ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();
- const seg=(hor,q,c)=>{if(hor){for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1];if(b<x0||a>x1||!hLive(q,i))continue;ctx.moveTo(a+22,c);ctx.lineTo(b-22,c)}}else for(let j=0;j<N;j++){const a=RY[j]+RWY[j],b=RY[j+1];if(b<y0||a>y1||!vLive(q,j))continue;ctx.moveTo(c,a+22);ctx.lineTo(c,b-22)}};
+ const seg=(hor,q,c)=>{if(hor){for(let i=0;i<N;i++){const a=RX[i]+RWX[i]+armBack(i,q,'e'),b=RX[i+1]-armBack(i+1,q,'w');if(b<x0||a>x1||!hLive(q,i))continue;ctx.moveTo(a+22,c);ctx.lineTo(b-22,c)}}else for(let j=0;j<N;j++){const a=RY[j]+RWY[j]+armBack(q,j,'s'),b=RY[j+1]-armBack(q,j+1,'n');if(b<y0||a>y1||!vLive(q,j))continue;ctx.moveTo(c,a+22);ctx.lineTo(c,b-22)}};
  for(let q=0;q<=N;q++){if(nLanes(RWY[q])===1)seg(1,q,RY[q]+RWY[q]/2);if(nLanes(RWX[q])===1)seg(0,q,RX[q]+RWX[q]/2)}
  ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.8;ctx.beginPath();
  for(let q=0;q<=N;q++){if(nLanes(RWY[q])>1)for(const o of[-2.2,2.2])seg(1,q,RY[q]+RWY[q]/2+o);if(nLanes(RWX[q])>1)for(const o of[-2.2,2.2])seg(0,q,RX[q]+RWX[q]/2+o)}
