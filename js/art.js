@@ -9,7 +9,7 @@ function pat(c){const p=ctx.createPattern(c,'repeat');try{p.setTransform(new DOM
 const PAT={
  asp:pat(tile(512,'#3a3b42',[['#000',9000,1,3,.45],['#70717a',7000,1,3,.4],['#25262b',90,14,40,.22],['#4a4b53',60,20,50,.15]],(g,s)=>{g.strokeStyle='rgba(12,12,15,.55)';g.lineWidth=1.6;for(let k=0;k<5;k++){let x=rnd(0,s),y=rnd(0,s);g.beginPath();g.moveTo(x,y);for(let n=0;n<6;n++){x+=rnd(-30,30);y+=rnd(-30,30);g.lineTo(x,y)}g.stroke()}
   for(let k=0;k<4;k++){const x=rnd(40,s-40),y=rnd(40,s-40),gr=g.createRadialGradient(x,y,0,x,y,rnd(20,45));gr.addColorStop(0,'rgba(10,10,14,.45)');gr.addColorStop(1,'rgba(10,10,14,0)');g.fillStyle=gr;g.fillRect(x-50,y-50,100,100)}})),
- walk:pat(tile(256,'#a39e94',[['#000',3000,1,2.5,.25],['#fff',2500,1,2.5,.25]],(g,s)=>{for(let y=0;y<s;y+=64)for(let x=0;x<s;x+=64){g.fillStyle='rgba(0,0,0,'+rnd(0,.07)+')';g.fillRect(x,y,64,64)}g.strokeStyle='rgba(40,35,30,.35)';g.lineWidth=2;for(let v=0;v<=s;v+=64){g.beginPath();g.moveTo(v,0);g.lineTo(v,s);g.moveTo(0,v);g.lineTo(s,v);g.stroke()}})),
+ walk:pat(tile(256,'#a39e94',[['#000',3200,1,2.2,.22],['#fff',2600,1,2.2,.22],['#5a554c',260,2,5,.08]],(g,s)=>{for(let k=0;k<22;k++){g.fillStyle='rgba(0,0,0,'+rnd(.015,.05)+')';g.beginPath();g.ellipse(rnd(0,s),rnd(0,s),rnd(10,40),rnd(6,22),rnd(0,3),0,7);g.fill()}for(let k=0;k<14;k++){g.fillStyle='rgba(255,250,240,'+rnd(.02,.05)+')';g.beginPath();g.ellipse(rnd(0,s),rnd(0,s),rnd(8,30),rnd(5,16),rnd(0,3),0,7);g.fill()}})),
  grass:pat(tile(256,'#4b7c39',[['#3a6a2c',5000,1,4,.7],['#64994a',4000,1,4,.6],['#2f5524',500,3,8,.4],['#86b35e',300,1,3,.5]])),
  dirt:pat(tile(256,'#b5a17c',[['#8e7b58',3000,1,4,.6],['#d4c4a0',2000,1,3,.5]])),
  grav:pat(tile(256,null,[['#000',5000,1,3,.5],['#fff',4000,1,3,.45]])),

@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const cv=$('g'),ctx=cv.getContext('2d'),mm=$('mm'),mx=mm.getContext('2d');
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2,Math.sqrt(2.2e6/(W*H)));// big screens (iPad) get a pixel budget so fill rate stays phone-like
+ cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}
 addEventListener('resize',resize);resize();
 
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -72,7 +73,12 @@ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
  const inn={x:x+SW,y:y+SW,w:bl.w-2*SW,h:h-2*SW};bl.inn=inn;
  if(type==='wedge'){const sg=DIAGB.get(i+','+j),back=sg.ux*sg.uy>0;// "\" cuts NW to SE, so the free corners are NE and SW
   const corners=back?[[x+w,y,-1,1],[x,y+h,1,-1]]:[[x,y,1,1],[x+w,y+h,-1,-1]];
-  for(const[cx0,cy0,sx,sy]of corners){const bw=w*rnd(.26,.33),bh=h*rnd(.26,.33),bx=sx>0?cx0+SW+4:cx0-SW-4-bw,by=sy>0?cy0+SW+4:cy0-SW-4-bh;addB(bl,{x:bx,y:by,w:bw,h:bh,h3:rnd(30,80),inn,biz:1})}
+  // keep each corner building (and its tilted roof) clear of the diagonal's sidewalk: signed distance of every corner from the centre line
+  const sdist=(px,py)=>-(px-sg.ax)*sg.uy+(py-sg.ay)*sg.ux,far=DW/2+SW+10,LF=.6/.82;
+  for(const[cx0,cy0,sx,sy]of corners){let bw=w*rnd(.3,.36),bh=h*rnd(.3,.36);const h3=rnd(22,44),side=Math.sign(sdist(cx0,cy0));let ok=false,bx,by;
+   for(let k=0;k<40&&!ok;k++){bx=sx>0?cx0+SW+4:cx0-SW-4-bw;by=sy>0?cy0+SW+4:cy0-SW-4-bh;
+    ok=[[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]].every(([px,py])=>sdist(px,py)*side>=far&&sdist(px,py-h3*LF)*side>=far-4);if(!ok){bw*=.93;bh*=.93}}
+   if(ok&&bw>=30&&bh>=30)addB(bl,{x:bx,y:by,w:bw,h:bh,h3,inn,biz:1});else{pick(ROOF);pick(WALLS);rnd(0,1);Math.random()}}
   const L=hyp(w,h);for(let f=.2;f<.85;f+=.16)for(const sd of[-1,1]){const px=x+w*f,py=back?y+h*f:y+h*(1-f),nx=back?-h/L:h/L,ny=w/L;bl.trees.push({x:px+nx*sd*(DW/2+SW+16),y:py+ny*sd*(DW/2+SW+16),r:rnd(11,16)})}
   continue}
  if(type==='shore'){for(let ty=y+30;ty<y+h-20;ty+=rnd(46,70))bl.trees.push({x:x+rnd(40,95),y:ty,r:rnd(13,20)});continue}
@@ -126,7 +132,7 @@ const BRIDGES=[];for(let i=RF+1;i<N;i++)BRIDGES.push({x:RX[i],y:RY[KR],w:RWX[i],
 const LX0=RX[N-1]+RWX[N-1],SHX=[],BCX=[];for(let y=0;y<=WS+16;y+=16){const s=LX0+300+58*Math.sin(y*.0021+.8)+24*Math.sin(y*.0067+2);SHX.push(s);BCX.push(s-72-24*Math.sin(y*.004+1))}
 const shoreX=y=>SHX[clamp(Math.round(y/16),0,SHX.length-1)],beachX=y=>BCX[clamp(Math.round(y/16),0,BCX.length-1)];
 const PIER={y:RY[KR-1]+RWY[KR-1]/2-34,h:68};PIER.x=shoreX(PIER.y+34)-6;PIER.w=Math.min(340,WS-PIER.x-40);
-const LAKEW=[];{const add=w=>{LAKEW.push(w);for(let i=cxOf(w.x);i<=N;i++)for(const j of new Set([cyOf(w.y),cyOf(w.y+w.h)]))grid[i+','+j].push(w)};
+const LAKEW=[];{const add=w=>{LAKEW.push(w);for(let i=cxOf(w.x);i<=N;i++)for(let j=cyOf(w.y);j<=cyOf(w.y+w.h);j++)if(grid[i+','+j])grid[i+','+j].push(w)};
  for(let y=0;y<WS;y+=20){const sx=Math.min(shoreX(y),shoreX(y+20));if(y+20>PIER.y&&y<PIER.y+PIER.h){add({x:sx,y,w:PIER.x-sx+2,h:20,water:1});add({x:PIER.x+PIER.w,y,w:WS+40-PIER.x-PIER.w,h:20,water:1})}else add({x:sx,y,w:WS+40-sx,h:20,water:1})}
  add({x:LX0,y:RY[KR],w:shoreX(RY[KR]+55)-LX0+20,h:RWY[KR],water:1,mouth:1})}
 const LBOATS=Array.from({length:7},()=>{const y=rnd(200,WS-200);return{x:rnd(shoreX(y)+60,WS-30),y,a:rnd(0,7),col:pick(BOATC),sail:Math.random()<.6}});
@@ -140,7 +146,18 @@ for(const bl of blocks){
  if(bl.park)for(let k=0;k<5;k++){const x=bl.x+rnd(30,bl.w-30),y=bl.y+rnd(30,bl.h-30);if(Math.abs(x-bl.x-bl.w/2)>14&&Math.abs(y-bl.y-bl.h/2)>14&&hyp(x-bl.x-bl.w/2,y-bl.y-bl.h/2)>45)hides.push({x,y,k:'bush',r:rnd(0,7)})}
  if(bl.type==='res')for(let k=0;k<3;k++){for(let n=0;n<8;n++){const x=bl.inn.x+rnd(10,bl.inn.w-10),y=bl.inn.y+rnd(10,bl.inn.h-10);if(!inB(x,y)&&![...blds].some(b=>b.house&&x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)){hides.push({x,y,k:'bush',r:rnd(0,7)});break}}}
  if(bl.type==='ind'&&bl.yard)hides.push({x:bl.yard.x+bl.yard.w-12,y:bl.yard.y+bl.yard.h-10,k:'dump',r:0})}
-for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(hLive(q,i))holes.push({x:RX[i]+RWX[i]+rnd(40,BWs[i]-40),y:RY[q]+RWY[q]/2+rnd(-.3,.3)*RWY[q],steam:Math.random()<.2});if(vLive(q,i))holes.push({x:RX[q]+RWX[q]/2+rnd(-.3,.3)*RWX[q],y:RY[i]+RWY[i]+rnd(40,BHs[i]-40)})}
+// manholes sit in the middle of a lane, mid-block: never on lane lines, crosswalks, diagonals or water.
+// They draw from their own seeded stream (the old calls are still made) so the rest of the city stays exactly where it was.
+{let a=CITY_SEED*977>>>0;const R=()=>{a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296},rr=(lo,hi)=>lo+R()*(hi-lo);
+ const lane=w=>{const n=nLanes(w),l=Math.floor(R()*n);return(R()<.5?-1:1)*laneOff(l)+rr(-3,3)};
+ for(let q=0;q<=N;q++)for(let i=0;i<N;i++){
+  if(hLive(q,i)){rnd(0,1);rnd(0,1);Math.random();if(BWs[i]>140)holes.push({x:RX[i]+RWX[i]+rr(60,BWs[i]-60),y:RY[q]+RWY[q]/2+lane(RWY[q]),steam:R()<.2})}
+  if(vLive(q,i)){rnd(0,1);rnd(0,1);if(BHs[i]>140)holes.push({x:RX[q]+RWX[q]/2+lane(RWX[q]),y:RY[i]+RWY[i]+rr(60,BHs[i]-60)})}}
+ for(let k=holes.length-1;k>=0;k--){const m=holes[k];if(inDiag(m.x,m.y,30)||!onRoad(m.x,m.y)||canal.some(w=>m.x>w.x-12&&m.x<w.x+w.w+12&&m.y>w.y-12&&m.y<w.y+w.h+12))holes.splice(k,1)}}
+// no trees growing out of roads, diagonals or water: test the trunk and the canopy edge
+{const wet=(x,y)=>canal.some(w=>x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h)||LAKEW.some(w=>x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h);
+ const bad=(x,y)=>onRoad(x,y)||inDiag(x,y,SW-4)||wet(x,y);
+ for(const bl of blocks)bl.trees=bl.trees.filter(t=>{const e=t.r*.6;return!bad(t.x,t.y)&&!bad(t.x+e,t.y)&&!bad(t.x-e,t.y)&&!bad(t.x,t.y+e)&&!bad(t.x,t.y-e)})}
 function edgeSpot(b){const i=b.inn,o=11;
  if(b.y+b.h>=i.y+i.h-1)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
  if(b.y<=i.y+1)return{x:b.x+b.w/2,y:i.y-o,side:'n'};

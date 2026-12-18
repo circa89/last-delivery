@@ -77,7 +77,7 @@ function aim(ox,oy,face,range,cone){let best=null,bs=1e9;
 function fire(){const w=curW(),d=WD[w];if(P.cd>0)return;
  if(!d.melee&&P.ammo[w]<=0){swap();return}
  P.cd=d.rate*(fx_on('rush')?.5:1)*(fx_on('focus')?.78:1);P.lastShot=t;
- if(d.melee){if(P.car)return;snd('punch');const tg=aim(P.x,P.y,P.a,40,0);if(tg&&!tg.len&&tg!==heli){P.a=Math.atan2(tg.y-P.y,tg.x-P.x);tg.x+=Math.cos(P.a)*10;tg.y+=Math.sin(P.a)*10;hitPed(tg,d.dmg*(PERK()==='brawl'?2.5:1),1,'punch')}return}
+ if(d.melee){if(P.car)return;snd('punch');P.punchT=t;P.punchS=!P.punchS;const tg=aim(P.x,P.y,P.a,40,0);if(tg&&!tg.len&&tg!==heli){P.a=Math.atan2(tg.y-P.y,tg.x-P.x);tg.x+=Math.cos(P.a)*10;tg.y+=Math.sin(P.a)*10;hitPed(tg,d.dmg*(PERK()==='brawl'?2.5:1),1,'punch')}return}
  let ox,oy,a;
  if(P.car){const c=P.car;a=c.a;const tg=aim(c.x,c.y,a,330,.45);if(tg)a=Math.atan2(tg.y-c.y,tg.x-c.x);ox=c.x+Math.cos(a)*30;oy=c.y+Math.sin(a)*30}
  else{const tg=aim(P.x,P.y,P.a,300,0);if(tg)P.a=Math.atan2(tg.y-P.y,tg.x-P.x);a=P.a;ox=P.x+Math.cos(a)*14;oy=P.y+Math.sin(a)*14}

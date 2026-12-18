@@ -28,7 +28,7 @@ const PANIC=['Help!','He has a gun!','Run!','Call 911!','Oh my god!','Somebody h
 const COPL=['Police! Freeze!','Drop the weapon!','Suspect on foot!','Get on the ground!','Stop right there!'];
 function sightR(){let r=(P.car?470:390)*DIFF[di].sight;const pk=PERK();if(pk==='incog')r*=.62;if(pk==='hide')r*=.88;if(fx_on('trip'))r*=.6;if(isNight())r*=.7;return r}
 function updPeds(k,dt){const st=stars(),tg=P.car||P,SR=sightR();let seen=false;
- for(const p of peds){if(p.dead)continue;p.wob+=dt*8;if(p.sayT>0){p.sayT-=dt;if(p.sayT<=0)p.say=null}let sp=0;
+ for(const p of peds){if(p.dead)continue;if(p.sayT>0){p.sayT-=dt;if(p.sayT<=0)p.say=null}let sp=0;
   if(p.callT>0){p.callT-=dt;if(p.callT<=0){p.phone=0;crimeNow(p.callH||1);p.callH=0;radio('Dispatch: 911 call, suspect '+describe()+'. Units responding.')}}
   if(p.cop||p.foe){const d0=hyp(tg.x-p.x,tg.y-p.y),sees=!P.hid&&d0<SR*(p.foe?.85:1);
    if(p.cop&&P.hid&&P.hideSeen&&st>0&&d0<24){P.hid=0;P.still=0;P.hideSeen=0;p.alert=1;p.say='Got you! Come on out!';p.sayT=2;toast('They found your hiding spot!')}
@@ -46,7 +46,7 @@ function updPeds(k,dt){const st=stars(),tg=P.car||P,SR=sightR();let seen=false;
   else if(p.beh==='go'){const dx=p.tx-p.x,dy=p.ty-p.y,dd=hyp(dx,dy);if(dd>6){p.a=Math.atan2(dy,dx);sp=.85}else{sp=0;p.arr=(p.arr||0)+dt;if(p.arr>2.2&&p.onArr){const f=p.onArr;p.onArr=null;f(p)}}}
   else if(p.beh==='idle'||p.beh==='phone'||p.beh==='group'){if(p.beh==='group'&&p.gx!==undefined)p.a=Math.atan2(p.gy-p.y,p.gx-p.x);sp=0}
   else walkRing(p,dt,k,p.beh==='jog'?1.6:.75)
-  if(sp){p.x+=Math.cos(p.a)*sp*k;p.y+=Math.sin(p.a)*sp*k;p.moving=1}else if(!(p.blk||p.cross))p.moving=0;
+  p.spd=Math.abs(sp);p.wob+=dt*(sp?3+p.spd*4.6:2);if(sp){p.x+=Math.cos(p.a)*sp*k;p.y+=Math.sin(p.a)*sp*k;p.moving=1}else if(!(p.blk||p.cross))p.moving=0;
   if(!p.blk&&!p.cross&&solid(p,8)&&!((p.cop||p.foe)&&p.alert))p.a+=Math.PI/2*pick([1,-1])}
  if(heli&&!P.hid&&hyp(heli.x-tg.x,heli.y-tg.y)<72&&st>0){seen=true;for(const p of peds)if(p.cop&&hyp(p.x-tg.x,p.y-tg.y)<700)p.alert=1}
  if(cars.some(c=>c.drv==='cop'&&!P.hid&&hyp(c.x-tg.x,c.y-tg.y)<SR*.8))seen=true;

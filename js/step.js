@@ -23,3 +23,10 @@ function uiTick(dtR){shake*=Math.pow(.85,dtR*60);if(shake<.2)shake=0;flash=Math.
  if(toastT>0){toastT-=dtR;if(toastT<=0)$('toast').style.opacity=0}
  if(radioT>0){radioT-=dtR;if(radioT<=0)$('radio').hidden=true}}
 
+
+// Hard guard: nobody on foot and no NPC car ever ends a frame in the river or the lake.
+// Anything that gets pushed or steered into water goes back to where it last stood dry.
+function wetAt(x,y){const L=grid[cxOf(x)+','+cyOf(y)];if(!L)return false;for(const b of L)if(b.water!==undefined||b.lake)if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return true;return false}
+{const step0=step;step=function(dt,k){step0(dt,k);if(mode!=='play')return;
+ for(const p of peds){if(wetAt(p.x,p.y)){if(p._wx!==undefined){p.x=p._wx;p.y=p._wy}p.a+=Math.PI;p.alert&&(p.a=Math.atan2(p.y-p._wy,p.x-p._wx)||p.a)}else{p._wx=p.x;p._wy=p.y}}
+ for(const c of cars){if(c===P.car)continue;if(wetAt(c.x,c.y)){if(c._wx!==undefined){c.x=c._wx;c.y=c._wy}c.v=0}else{c._wx=c.x;c._wy=c.y}}}}

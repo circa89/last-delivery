@@ -76,7 +76,7 @@ function doAct(){if(mode!=='play')return;if(room){roomAct();return}const n=P.nea
 function roomFire(){const rm=room,w=curW(),d=WD[w];if(P.cd>0)return;if(!d.melee&&P.ammo[w]<=0){swap();return}
  P.cd=d.rate*(fx_on('rush')?.5:1)*(fx_on('focus')?.78:1);
  const near=(o,r)=>{let b=null,bd=r;for(const c of rm.cases){if(c.broken)continue;const cx=clamp(P.x,c.x,c.x+c.w),cy=clamp(P.y,c.y,c.y+c.h),dd=hyp(P.x-cx,P.y-cy);if(dd<bd){bd=dd;b=c}}return b};
- if(d.melee){snd('punch');const c=near(0,30);if(c){hitCase(c,1);return}
+ if(d.melee){snd('punch');P.punchT=t;P.punchS=!P.punchS;const c=near(0,30);if(c){hitCase(c,1);return}
   let tg=null,bd=30;for(const p of rm.people){if(p.dead)continue;const dd=hyp(p.x-P.x,p.y-P.y);if(dd<bd){bd=dd;tg=p}}if(tg){P.a=Math.atan2(tg.y-P.y,tg.x-P.x);roomHit(tg,d.dmg*(PERK()==='brawl'?2.5:1))}return}
  // guns: armed guards first, then a display case you're facing, then whoever you're aiming at
  let tg=null,bs=1e9;for(const p of rm.people){if(p.dead||!p.hostile)continue;const dd=hyp(p.x-P.x,p.y-P.y);if(dd<bs){bs=dd;tg=p}}
