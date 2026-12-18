@@ -89,7 +89,7 @@ function fire(){const w=curW(),d=WD[w];if(P.cd>0)return;
  snd(w,ox,oy);panicAt(ox,oy,420);shake=Math.max(shake,w==='shotgun'||w==='rocket'?5:1.5);
  if(copsNear(ox,oy,350)&&stars()===0)crimeNow(1)}
 
-function toggleCar(){if(mode!=='play'||room)return;
+function toggleCar(){if(mode!=='play'||room)return;snd('door');
  if(P.car){const c=P.car;let ok=0;for(const s of[1,-1]){const q={x:c.x-Math.sin(c.a)*(c.wid/2+12)*s,y:c.y+Math.cos(c.a)*(c.wid/2+12)*s};if(!inB(q.x,q.y)){P.x=q.x;P.y=q.y;ok=1;break}}if(!ok){P.x=c.x;P.y=c.y}solid(P,9);c.drv=null;P.car=null;return}
  let best=null,bd=1e9;for(const c of cars){if(c.wreck||c.drv==='block'||!inCar(c,P.x,P.y,22))continue;const d=hyp(c.x-P.x,c.y-P.y);if(d<bd){bd=d;best=c}}
  if(!best){toast('No ride nearby');return}

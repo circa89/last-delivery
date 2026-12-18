@@ -90,7 +90,7 @@ function roomFire(){const rm=room,w=curW(),d=WD[w];if(P.cd>0)return;if(!d.melee&
 function shotFx(x,y,w){const rm=room,ox=P.x+Math.cos(P.a)*14,oy=P.y+Math.sin(P.a)*14;rm.shots.push({x0:ox,y0:oy,x1:x,y1:y,l:.08});snd(w,ox,oy);shake=Math.max(shake,w==='shotgun'||w==='rocket'?5:1.5);
  const kk=w==='shotgun'?7:w==='smg'?2:3.5;P.kx=(P.kx||0)-Math.cos(P.a)*kk;P.ky=(P.ky||0)-Math.sin(P.a)*kk}
 function rburst(x,y,n,c,sp,l,s){for(let i=0;i<n;i++){const a=rnd(0,7),v=rnd(.3,1)*sp;room.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l,ml:l,c,s})}}
-function hitCase(c,dmg){c.hp-=dmg;rburst(c.x+c.w/2,c.y+c.h/2,6,'#cfe8ff',2.4,.5,2);snd('hit');
+function hitCase(c,dmg){c.hp-=dmg;rburst(c.x+c.w/2,c.y+c.h/2,6,'#cfe8ff',2.4,.5,2);snd(c.hp<=0?'glass':'hit');
  if(c.hp<=0&&!c.broken){c.broken=1;rburst(c.x+c.w/2,c.y+c.h/2,18,'#e8f6ff',3.2,.7,2.4);shake=Math.max(shake,2);vib(25);alarmRoom('smash')}}
 function roomHit(p,dmg){const rm=room;p.hp-=dmg;rburst(p.x,p.y,5,'#c0151f',2,.4,2.2);alarmRoom('hit');
  if(p.hp<=0&&!p.dead){p.dead=1;p.da=rnd(0,7);rm.blood.push({x:p.x+rnd(-4,4),y:p.y+rnd(-4,4),i:Math.floor(Math.random()*6),r:rnd(0,7),s:rnd(.8,1.1)});kills++;if(p.cop)copKills++;

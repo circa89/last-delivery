@@ -44,6 +44,7 @@ body.titled #hud{visibility:hidden}
 #task{font:600 13px Rubik,system-ui,sans-serif;color:#ff8ad8;text-shadow:0 1px 0 #000,0 0 4px #000}
 #fade{position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;display:grid;place-items:center;color:#fff;font:22px Bungee,Impact,sans-serif}#fade.on{opacity:1}
 .talk{font-size:16px;line-height:1.5;margin:4px 4px 8px}
+#radioP{display:none;position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:6;min-height:32px;padding:0 14px;border-radius:16px;border:1px solid #ffffff30;background:#1b1820cc;color:#ffe9a8;font:600 12px Rubik,system-ui,sans-serif;white-space:nowrap}body.driving #radioP{display:block}body.gpad #radioP{pointer-events:none}
 #street.alarm{color:#ff4b4b;animation:blink .5s steps(2) infinite}
 #mmw{flex:none;width:100px;display:grid;gap:4px}#street{font:9px/1.2 Bungee,Impact,sans-serif;letter-spacing:.3px;text-align:center;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000;min-height:11px}
 #stat{flex:1;display:grid;gap:5px;max-width:300px}
@@ -135,6 +136,7 @@ body.cut #hud,body.cut #tb,body.cut #radio,body.cut #toast{display:none}
 body.gpad #pad,body.gpad #btns,body.gpad #tb{display:none!important}
 </style>
 <div id="fade"></div>
+<button id="radioP">♪ Radio</button>
 <div id="pad"></div>
 <div id="btns"><button id="itm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#fff" stroke-width="2"/></svg><i>Bag</i></button><button id="thr">Throw</button><button id="wpn">Fists</button><button id="car">Action</button><button id="fire">Fire</button></div>
 <div id="wheel" hidden><div class="wwrap"><div id="wring"></div><div id="wmid"></div></div></div>
@@ -225,6 +227,7 @@ details.howto summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="js/ui.js"></script>
 <script src="js/nightlife.js"></script>
 <script src="js/grit.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/step.js"></script>
 <script src="js/story.js"></script>
 <script src="js/saves.js"></script>

@@ -20,7 +20,7 @@ try{HOT&&HOT.snapshot&&HOT.snapshot(()=>saveData());if(HOT&&HOT.ready)HOT.ready(
 
 let last=performance.now(),saveT=0,lastFilt='';
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
- try{pollPad(dt);document.body.classList.toggle('menuopen',mode==='menu');if(mode==='title')camOver={x:RX[6]+Math.cos(t*.04)*700,y:RY[5]+Math.sin(t*.04)*700};if(mode==='play')playT+=dt;if(mode!=='menu'){t+=dt;step(dt,dt*60)}if(mode==='cut')updScene(dt);draw(dt);if(MAPV.open)drawMapView();updAudio();
+ try{pollPad(dt);document.body.classList.toggle('menuopen',mode==='menu');if(mode==='title')camOver={x:RX[6]+Math.cos(t*.04)*700,y:RY[5]+Math.sin(t*.04)*700};if(mode==='play')playT+=dt;if(mode!=='menu'){t+=dt;step(dt,dt*60)}if(mode==='cut')updScene(dt);draw(dt);if(MAPV.open)drawMapView();updAudio();updAmb(dt);updRadio();
   saveT+=dt;if(saveT>20&&mode==='play'){saveT=0;save()}
   {const e=$('cst');if(e){const v=GP.status+(GP.live?' · pressing '+GP.live:'');if(e.textContent!==v)e.textContent=v}}
   let f='';if(fx_on('trip'))f+='hue-rotate('+Math.round((t*90)%360)+'deg) saturate(1.8) ';if(fx_on('slow'))f+='saturate(.55) contrast(1.15) ';if(fx_on('drunk')&&P.drunkW)f+='blur(.6px) ';if(fx_on('crash'))f+='grayscale(.5) ';
@@ -43,3 +43,4 @@ requestAnimationFrame(loop);
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{resize();mkLight()});
  addEventListener('orientationchange',()=>setTimeout(()=>{resize();mkLight()},350));}
 document.body.classList.toggle('titled',!$('title').hidden);
+$('radioP').addEventListener('click',e=>{e.stopPropagation();initAudio();nextStation()});updRadioPill();
