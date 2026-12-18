@@ -4,7 +4,7 @@
 // One cycle: east-west green, yellow, all red, then north-south green, yellow, all red. Avenues get a longer green.
 const YEL=1.8,ALLR=1;
 const hasSig=(kx,ky)=>kx>=0&&ky>=0&&kx<=N&&ky<=N&&legs(kx,ky)>=3;
-const SIG=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const gH=RWY[j]>=150?9:5.5,gV=RWX[i]>=150?9:5.5,gD=NDIAG[i*(N+1)+j].length?6:0,C=gH+gV+gD+(gD?3:2)*(YEL+ALLR);SIG[i*(N+1)+j]={gH,gV,gD,C,off:(i*3.1+j*1.7)%C}}
+const SIG=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const gH=RWY[j]>=150?9:5.5,gV=RWX[i]>=150?9:5.5,gD=NDIAG[i*(N+1)+j].length?8:0,C=gH+gV+gD+(gD?3:2)*(YEL+ALLR);SIG[i*(N+1)+j]={gH,gV,gD,C,off:(i*3.1+j*1.7)%C}}
 const lightOfD=(kx,ky)=>{if(!hasSig(kx,ky))return'g';const S=SIG[kx*(N+1)+ky];if(!S.gD)return'g';const p=(t+S.off)%S.C,v=p-(S.gH+S.gV+2*(YEL+ALLR));return v>=0&&v<S.gD?'g':v>=S.gD&&v<S.gD+YEL?'y':'r'};
 const lightOf=(kx,ky,hor)=>{if(!hasSig(kx,ky))return'g';const S=SIG[kx*(N+1)+ky],p=(t+S.off)%S.C;
  if(hor)return p<S.gH?'g':p<S.gH+YEL?'y':'r';const v=p-(S.gH+YEL+ALLR);return v>=0&&v<S.gV?'g':v>=S.gV&&v<S.gV+YEL?'y':'r'};
@@ -18,34 +18,41 @@ function passLogic(c,blk,k,ux,uy,hor){const rx=-uy,ry=ux,L=roadLat(c,hor);
   if(clear){c.lt=tgt;c.pass=n>1?null:blk;c.bt=0}}
  if(c.lt!==undefined){const lat=(c.x-(hor?0:L.cen))*rx+(c.y-(hor?L.cen:0))*ry,dl=clamp(c.lt-lat,-.9*k,.9*k);if(!L.inI){c.x+=rx*dl;c.y+=ry*dl}
   if(c.pass){const f=(c.pass.x-c.x)*ux+(c.pass.y-c.y)*uy;if(f<-(c.len+c.pass.len)/2-8||c.pass.gone){c.lt=laneOff(0);c.pass=null}}
-  else if(Math.abs(c.lt-lat)<.6)c.lt=undefined}}
+  else if(Math.abs(c.lt-lat)<.6)c.lt=undefined}
+ else if(!L.inI&&!c.turn){// drift back into the nearest lane after being bumped
+  const lat=(c.x-(hor?0:L.cen))*rx+(c.y-(hor?L.cen:0))*ry,tg=nLanes(L.w)>1&&lat>LW?laneOff(1):laneOff(0),dl=clamp(tg-lat,-.35*k,.35*k);if(Math.abs(tg-lat)>.3){c.x+=rx*dl;c.y+=ry*dl}}}
 // ---------- driving on the diagonal avenues
 const dgVec=c=>{const g=DSEG[c.dg.s];return c.dg.d>0?[g.ux,g.uy]:[-g.ux,-g.uy]},dgEnd=c=>{const g=DSEG[c.dg.s];return c.dg.d>0?g.b:g.a};
+// don't block the box: only head onto a diagonal if there's room at its start
+function diagRoom(s,d,node){const n=NODE(node[0],node[1]);for(const o of cars){if(!o.dg||o.dg.s!==s||o.dg.d!==d)continue;if(hyp(o.x-n.x,o.y-n.y)<boxExit(node[0],node[1],1,1)+95)return false}return true}
 function enterDiag(c,s,d,node){const g=DSEG[s],ux=d>0?g.ux:-g.ux,uy=d>0?g.uy:-g.uy,n=NODE(node[0],node[1]);c.dg={s,d};c.a=Math.atan2(uy,ux);c.x=n.x-uy*laneOff(0);c.y=n.y+ux*laneOff(0);c.turn=null;c.lt=undefined;c.pass=null}
 function diagDrive(c,k){let want=c.panic>0?5.2:c.base;if(c.panic>0)c.panic-=k/60;const[ux,uy]=dgVec(c),g=DSEG[c.dg.s],end=dgEnd(c),n=NODE(end[0],end[1]);
  const ox=c.dg.d>0?g.ax:g.bx,oy=c.dg.d>0?g.ay:g.by,rx=-uy,ry=ux,lat=(c.x-ox)*rx+(c.y-oy)*ry;c.x-=rx*(lat-laneOff(0))*.15;c.y-=ry*(lat-laneOff(0))*.15;c.a=Math.atan2(uy,ux);
  if(c.panic<=0){const chk=o=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*ux+dy*uy,s=Math.abs(-dx*uy+dy*ux);return f>0&&f<c.len/2+(o.len||12)/2+24&&s<c.wid/2+(o.wid||10)/2+2};
-  for(const o of cars)if(o!==c&&chk(o)){want=0;break}if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;break}if(want&&chk(P.car||P))want=0;
+  if(!(c.ghost>0))for(const o of cars)if(o!==c&&chk(o)){want=0;break}if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;break}if(want&&chk(P.car||P))want=0;
   const dist=(n.x-c.x)*ux+(n.y-c.y)*uy,bd=dist-(boxExit(end[0],end[1],ux,uy)+27)-c.len/2;
-  if(want&&bd>-2&&bd<60){const s=lightOfD(end[0],end[1]);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3))want=Math.min(want,bd<4?0:(bd-4)*.07)}}
- c.v+=clamp(want-c.v,-.25*k,.08*k);
+  if(want&&bd>-2&&bd<40&&!(c.stk>4)){let jam=false;for(const o of cars){if(o===c||Math.abs(o.v)>.3)continue;const d2=hyp(o.x-n.x,o.y-n.y);if(d2<Math.max(RWX[end[0]],RWY[end[1]])*.45){jam=true;break}}if(jam)want=Math.min(want,bd<4?0:(bd-4)*.07)}
+  if(want&&bd>-2&&bd<60){const s=lightOfD(end[0],end[1]);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3)){want=Math.min(want,bd<4?0:(bd-4)*.07);c.redW=1}}}
+ c.v+=clamp(want-c.v,-.25*k,.08*k);unstick(c,k);
  if((n.x-c.x)*ux+(n.y-c.y)*uy<=2){const i=end[0],j=end[1],opts=[];
-  for(const L of NDIAG[i*(N+1)+j])if(L.s!==c.dg.s)opts.push({dg:L});
+  for(const L of NDIAG[i*(N+1)+j])if(L.s!==c.dg.s&&diagRoom(L.s,L.d,end))opts.push({dg:L});
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const live=dx?hLive(j,dx>0?i:i-1):vLive(i,dy>0?j:j-1);if(live&&dx*ux+dy*uy>-.4)opts.push({gr:[dx,dy]})}
   if(!opts.length){c.gone=1;return}const dg=opts.find(q=>q.dg),o=dg&&Math.random()<.65?dg:pick(opts);
   if(o.dg)enterDiag(c,o.dg.s,o.dg.d,end);else{const[dx,dy]=o.gr;c.dg=null;c.a=Math.atan2(dy,dx);c.x=n.x-dy*laneOff(0);c.y=n.y+dx*laneOff(0);c.ik=i*100+j}}}
+// deadlock breaker: a car stuck for a while (not at a red light) eases through, and collisions sort out the rest
+function unstick(c,k){if(c.ghost>0){c.ghost-=k/60;if(!c.redW&&c.v<.8)c.v=.8;c.redW=0;return}if(c.v<.1&&!c.redW)c.stk=(c.stk||0)+k/60;else c.stk=0;if(c.stk>6){c.stk=0;c.ghost=1.4}c.redW=0}
 function npcDrive(c,k){if(c.dg){diagDrive(c,k);return}let want=c.panic>0?5.2:c.base;if(c.panic>0)c.panic-=k/60;
  const ux=Math.cos(c.a),uy=Math.sin(c.a),hor=Math.abs(ux)>Math.abs(uy),dir=hor?Math.sign(ux):Math.sign(uy);
  if(c.panic<=0){const chk=o=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*ux+dy*uy,s=Math.abs(-dx*uy+dy*ux);return f>0&&f<c.len/2+(o.len||12)/2+24&&s<c.wid/2+(o.wid||10)/2+2};
-  let blk=null;for(const o of cars)if(o!==c&&o!==c.pass&&chk(o)){want=0;blk=o;break}
+  let blk=null;if(!(c.ghost>0))for(const o of cars)if(o!==c&&o!==c.pass&&chk(o)){want=0;blk=o;break}
   passLogic(c,blk,k,ux,uy,hor);
   if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;
    // someone loitering in the road: after a few seconds (and a honk) they step back onto the sidewalk
    if(c.pb===p)c.pbt+=k/60;else{c.pb=p;c.pbt=0}if(c.pbt>3&&!p.cop&&!p.cross&&!p.moving){if(c.pbt<3.1)horn(c.x,c.y);if(c.pbt>4.5){p.beh='walk';p.blk=null;attachRing(p);c.pbt=0}}break}
   if(want&&chk(P.car||P))want=0;
   if(want&&!c.turn){const pos=hor?c.x:c.y,arr=hor?RX:RY;let bq=-1,bd=1e9;for(let q=0;q<=N;q++){const edge=dir>0?arr[q]-27:arr[q]+(hor?RWX:RWY)[q]+27,d=(edge-pos)*dir-c.len/2;if(d>-2&&d<bd){bd=d;bq=q}}
-   if(bq>=0&&bd<60){const other=hor?cyOf(c.y):cxOf(c.x),s=lightOf(hor?bq:other,hor?other:bq,hor);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3))want=Math.min(want,bd<4?0:(bd-4)*.07)}}}
- c.v+=clamp(want-c.v,-.25*k,.08*k);
+   if(bq>=0&&bd<60){const other=hor?cyOf(c.y):cxOf(c.x),s=lightOf(hor?bq:other,hor?other:bq,hor);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3)){want=Math.min(want,bd<4?0:(bd-4)*.07);c.redW=1}}}}
+ c.v+=clamp(want-c.v,-.25*k,.08*k);unstick(c,k);
  const kx=cxOf(c.x),ky=cyOf(c.y);
  if(c.x-RX[kx]<RWX[kx]&&c.y-RY[ky]<RWY[ky]&&kx<=N&&ky<=N){const key=kx*100+ky;if(c.ik!==key){c.ik=key;const r=Math.random(),d=[hor?dir:0,hor?0:dir],rt=[-d[1],d[0]];let ch=null;
    // Which lane am I in? Outer lane may turn right, inner lane may turn left, both may go straight
@@ -53,9 +60,9 @@ function npcDrive(c,k){if(c.dg){diagDrive(c,k);return}let want=c.panic>0?5.2:c.b
    const xW=hor?RWX[kx]:RWY[ky],xn=nLanes(xW),R1={d2:rt,tg:-laneOff(xn-1)},L1={d2:[-rt[0],-rt[1]],tg:laneOff(0)};
    const ok=dd=>dd[0]?hLive(ky,dd[0]>0?kx:kx-1):vLive(kx,dd[1]>0?ky:ky-1);
    if(!ok(d)){const c2=[R1,L1].filter(o=>ok(o.d2));if(c2.length)ch=pick(c2);else c.gone=1}else if(outer&&r<.22&&ok(R1.d2))ch=R1;else if(inner&&r>.78&&ok(L1.d2))ch=L1;
-   if(!ch&&r>.4&&r<.72){const dl=NDIAG[kx*(N+1)+ky].filter(L=>{const g=DSEG[L.s],vx=L.d>0?g.ux:-g.ux,vy=L.d>0?g.uy:-g.uy;return vx*d[0]+vy*d[1]>-.3});if(dl.length){const L=pick(dl);ch={diag:L,node:[kx,ky],tg:0,d2:d}}}
+   if(!ch&&r>.4&&r<.72){const dl=NDIAG[kx*(N+1)+ky].filter(L=>{const g=DSEG[L.s],vx=L.d>0?g.ux:-g.ux,vy=L.d>0?g.uy:-g.uy;return vx*d[0]+vy*d[1]>-.3&&diagRoom(L.s,L.d,[kx,ky])});if(dl.length){const L=pick(dl);ch={diag:L,node:[kx,ky],tg:0,d2:d}}}
    if(ch){ch.d=d;ch.cx=RX[kx]+RWX[kx]/2;ch.cy=RY[ky]+RWY[ky]/2;c.turn=ch}}}
- if(c.turn){const T=c.turn,along=(c.x-T.cx)*T.d[0]+(c.y-T.cy)*T.d[1];if(T.diag&&along>=0){enterDiag(c,T.diag.s,T.diag.d,T.node);return}if(along>=T.tg){const pd=(c.x-T.cx)*T.d2[0]+(c.y-T.cy)*T.d2[1];c.x=T.cx+T.d[0]*T.tg+T.d2[0]*pd;c.y=T.cy+T.d[1]*T.tg+T.d2[1]*pd;c.a=Math.atan2(T.d2[1],T.d2[0]);c.turn=null;c.lt=undefined;c.pass=null}}
+ if(c.turn){const T=c.turn,along=(c.x-T.cx)*T.d[0]+(c.y-T.cy)*T.d[1];if(T.diag&&along>=0){if(diagRoom(T.diag.s,T.diag.d,T.node)){enterDiag(c,T.diag.s,T.diag.d,T.node);return}c.turn=null}if(along>=T.tg){const pd=(c.x-T.cx)*T.d2[0]+(c.y-T.cy)*T.d2[1];c.x=T.cx+T.d[0]*T.tg+T.d2[0]*pd;c.y=T.cy+T.d[1]*T.tg+T.d2[1]*pd;c.a=Math.atan2(T.d2[1],T.d2[0]);c.turn=null;c.lt=undefined;c.pass=null}}
  if((c.x<40||c.y<40||c.x>WS-40||c.y>WS-40)&&hyp(c.x-P.x,c.y-P.y)>500)c.gone=1}
 function playerDrive(c,k){const mxv=({van:5.6,cop:7.3,sport:7.9,truck:4.8,bus:4.4,compact:6.2,suv:6.4,pickup:6.3,taxi:6.6}[c.type]||6.6)*(PERK()==='driver'?1.07:1)*(fx_on('rush')?1.12:1),m=hyp(inp.jx,inp.jy),hand=PERK()==='driver'?1.2:1;
  if(m>.15){const ta=Math.atan2(inp.jy,inp.jx),d=ad(c.a,ta);
