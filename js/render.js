@@ -13,7 +13,7 @@ function drawPed(p,me){const mv=p.moving,ph=(p.wob||0)*1.6,s1=mv?Math.sin(ph):0,
   bob=mv?Math.abs(Math.cos(ph))*(fast?.7:.4):Math.sin(t*2.2+(p.x||0)*.1)*.12,breathe=mv?1:1+Math.sin(t*2.2+(p.y||0)*.1)*.025;
  if(p.pants===undefined){const r=srand(((p.x*7)|0)^((p.y*13)|0)^(p.col.length*977));p.pants=p.cop?'#14213f':PANTS[(r()*PANTS.length)|0];p.shoe=p.cop?'#111':SHOES[(r()*SHOES.length)|0];p.bag=!p.cop&&r()<.16?pick(['#2d3b2f','#5a2d2d','#23324d','#3b3b3b']):0;p.hood=!p.cop&&!p.cap&&r()<.14}
  const c=ctx;c.save();c.translate(p.x,p.y);
- c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(3.5,4.5,9.5,7.5,0,0,7);c.fill();c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(2.5,3.2,6.5,5,0,0,7);c.fill();
+ c.fillStyle='rgba(0,0,0,.24)';c.beginPath();c.ellipse(1.6,2.4,6.4,5.2,0,0,7);c.fill();
  c.rotate(p.a);if(fast&&mv)c.translate(1,0);
  // legs: trousers from the hips to the feet, then shoes with a pale sole edge
  c.lineCap='round';c.strokeStyle=p.pants;c.lineWidth=3.3;c.beginPath();c.moveTo(-.5,-2.5);c.lineTo(s1*st,-3.1);c.moveTo(-.5,2.5);c.lineTo(-s1*st,3.1);c.stroke();
@@ -35,8 +35,7 @@ function drawPed(p,me){const mv=p.moving,ph=(p.wob||0)*1.6,s1=mv?Math.sin(ph):0,
  c.restore();
  // head (bobs a touch): neck shadow, ears, face, then hair / cap / hood
  c.translate(.8,-bob*.3);
- c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.arc(-.4,0,4.2,0,7);c.fill();
- if(p.hood){c.fillStyle=p.col;c.beginPath();c.arc(-.6,0,4.9,0,7);c.fill();c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(-.6,0,4.9,Math.PI*.55,Math.PI*1.45);c.fill()}
+  if(p.hood){c.fillStyle=p.col;c.beginPath();c.arc(-.6,0,4.9,0,7);c.fill();c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(-.6,0,4.9,Math.PI*.55,Math.PI*1.45);c.fill()}
  const skD=p.skD||(p.skD=shade(p.skin,-.18));c.fillStyle=skD;c.beginPath();c.arc(0,-3.9,1.15,0,7);c.arc(0,3.9,1.15,0,7);c.fill();
  c.fillStyle=p.skin;c.beginPath();c.arc(0,0,3.8,0,7);c.fill();c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.arc(1.2,-1.1,1.6,0,7);c.fill();
  if(p.phone||p.beh==='phone'){c.fillStyle='#111';c.fillRect(1.8,2.6,3,2.2)}
@@ -123,6 +122,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(bl.x-2,bl.y-2,w+5,h+5);
   ctx.fillStyle=bl.park||bl.type==='shore'?PAT.grass:PAT.walk;ctx.fillRect(bl.x,bl.y,w,h);gritWalk(bl);if(!bl.park&&bl.type!=='shore')walkJoints(bl);
   if(bl.park){ctx.fillStyle=PAT.dirt;ctx.fillRect(bl.x+w/2-9,bl.y,18,h);ctx.fillRect(bl.x,bl.y+h/2-9,w,18);ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,34,0,7);ctx.fill();ctx.fillStyle='#5d8fb0';ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,18,0,7);ctx.fill();ctx.strokeStyle='#cfc7b5';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(bl.x+w/2-5,bl.y+h/2-6,5,0,7);ctx.fill()}
+  else if(bl.type==='wedge'){ctx.fillStyle=PAT.grass;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);ctx.strokeStyle='#bdb7aa';ctx.lineWidth=2;ctx.strokeRect(inn.x,inn.y,inn.w,inn.h)}
   else if(bl.type==='res'){ctx.fillStyle=PAT.grass;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);drawLots(bl);ctx.strokeStyle='#e9e4da';ctx.lineWidth=1.6;ctx.beginPath();for(const f of bl.fences){ctx.moveTo(f[0],f[1]);ctx.lineTo(f[2],f[3])}ctx.stroke()}
   else if(bl.type==='lot'||bl.type==='ind'||bl.type==='mall'){ctx.fillStyle=PAT.asp;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(inn.x,inn.y,inn.w,inn.h);
    if(bl.lot)drawLotLines(bl);
@@ -166,7 +166,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const s of spots){if(!vis(s.x,s.y))continue;const ok=s.cd<=0,cl=ok?(s.b.bank?'#ffd23a':'#7dff8a'):'#888';
   ctx.strokeStyle=cl;ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*20;ctx.beginPath();ctx.arc(s.x,s.y,20,0,7);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
   ctx.fillStyle=cl;ctx.font='17px Bungee,Impact,sans-serif';ctx.fillText('$',s.x,s.y+1)}
- for(const bl of blocks){if(!bl.trees.length||!visR(bl.x-30,bl.y-30,bl.w+60,bl.h+60))continue;for(const tr of bl.trees){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(tr.x+8,tr.y+11,tr.r,0,7);ctx.fill();const im=treeS(tr.r),sz=tr.r*2+4;ctx.fillStyle='#4a3424';ctx.fillRect(tr.x-1.5,tr.y-tr.r*.9,3,tr.r*.9);ctx.drawImage(im,tr.x-sz/2,tr.y-sz/2-tr.r*.9,sz,sz)}}
+ for(const bl of blocks){if(!bl.trees.length||!visR(bl.x-30,bl.y-30,bl.w+60,bl.h+60))continue;for(const tr of bl.trees){ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(tr.x+3,tr.y+1,tr.r*.85,tr.r*.55,0,0,7);ctx.fill();const im=treeS(tr.r),sz=tr.r*2+4;ctx.fillStyle='#4a3424';ctx.fillRect(tr.x-1.5,tr.y-tr.r*.9,3,tr.r*.9);ctx.drawImage(im,tr.x-sz/2,tr.y-sz/2-tr.r*.9,sz,sz)}}
  for(const bl of blocks)if(bl.crane&&visR(bl.x-80,bl.y-160,bl.w+160,bl.h+240))drawCrane(bl,cx,cy);
 
  drawNades();drawFlocks(true,vis);if(heli)drawHeli(heli);if(M.tg&&mode==='play')drawMarker(M.tg);if(mode==='play')drawWp();
@@ -226,7 +226,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  mini()}
 // ---------- extra art
 function drawDale(x,y,a,moving,wob,run){const F=P.fit>=0?FITS[P.fit]:['Work jacket','#1f2a44','#ff6a1a'],jk=F[1],cap=F[2],jd=shade(jk,-.3),w=curW(),armed=w!=='fists';
- ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(3,4,9.5,7.5,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.26)';ctx.beginPath();ctx.ellipse(1.8,2.6,7.4,6,0,0,7);ctx.fill();
  if(ringOn){ctx.strokeStyle='rgba(255,210,58,'+(.28+.1*Math.sin(t*3))+')';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,1,13,11,0,0,7);ctx.stroke()}ctx.rotate(a);
  const sw=moving?Math.sin(wob*1.6)*(run?6.5:4.6):0,lean=run?1.5:0;
  ctx.lineCap='round';ctx.strokeStyle='#2a3140';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(-.8-lean,-2.7);ctx.lineTo(sw*.95-lean,-3.4);ctx.moveTo(-.8-lean,2.7);ctx.lineTo(-sw*.95-lean,3.4);ctx.stroke();
@@ -302,21 +302,25 @@ function sigPools(visR){// a soft pool of the live colour on the road where each
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-80,RY[j]-80,RWX[i]+160,RWY[j]+160))continue;
   for(const m of A){const on=lightOf(i,j,m.hor)==='r'?0:lightOf(i,j,m.hor)==='y'?1:2,r=m.gr*1.1,g=ctx.createRadialGradient(m.gx,m.gy,0,m.gx,m.gy,r);g.addColorStop(0,'rgba('+SCOL[on]+',.2)');g.addColorStop(1,'rgba('+SCOL[on]+',0)');ctx.fillStyle=g;ctx.fillRect(m.gx-r,m.gy-r,r*2,r*2)}}}
 function diagPools(){for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a,ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]);if(!hasSig(end[0],end[1]))continue;const st=lightOfD(end[0],end[1]),on=st==='r'?0:st==='y'?1:2,e=boxExit(end[0],end[1],ux,uy)+40,x=n.x-ux*e-uy*LW/2,y=n.y-uy*e+ux*LW/2,r=DW/2*1.1,gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+SCOL[on]+',.22)');gr.addColorStop(1,'rgba('+SCOL[on]+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}}
-function drawSignals(visR){const H=30*HT/SQ+6;
- for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-60,iy-60-H,RWX[i]+120,RWY[j]+120+H))continue;
-  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,col=SCOL[on],x=m.px,y=m.py,top=y-H;
+function sigHead(x,y,fx,fy,on,H){const col=SCOL[on],top=y-H;
    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+2,y+2,3.5,2,0,0,7);ctx.fill();
    ctx.strokeStyle='#3c3e44';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,top+9);ctx.stroke();
-   if(m.fy>0){// facing the camera: the full front
+   if(fy>0){// facing the camera: the full front
     ctx.fillStyle='#d9b20e';ctx.fillRect(x-6,top-11,12,22);ctx.fillStyle='#16171a';ctx.fillRect(x-4.5,top-10,9,20);
     for(let k=0;k<3;k++){const ly=top-6+k*6;ctx.fillStyle='#0b0b0d';ctx.beginPath();ctx.arc(x,ly,2.6,0,7);ctx.fill();if(k===on){const g=ctx.createRadialGradient(x,ly,0,x,ly,7);g.addColorStop(0,'rgba('+col+',1)');g.addColorStop(.35,'rgba('+col+',.8)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-7,ly-7,14,14)}else{ctx.fillStyle='rgba('+SCOL[k]+',.12)';ctx.beginPath();ctx.arc(x,ly,2.2,0,7);ctx.fill()}}}
-   else if(m.fy<0){// facing away: the back of the housing
+   else if(fy<0){// facing away: the back of the housing
     ctx.fillStyle='#8f7a12';ctx.fillRect(x-6,top-11,12,22);ctx.fillStyle='#2a2b30';ctx.fillRect(x-4.5,top-10,9,20);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x-4.5,top-10,2,20);
     const g=ctx.createRadialGradient(x,top-12,0,x,top-12,7);g.addColorStop(0,'rgba('+col+',.35)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-7,top-19,14,10)}
    else{// edge-on: a slim box with visors pointing at the traffic it serves, light spilling that way
-    const f=m.fx;ctx.fillStyle='#16171a';ctx.fillRect(x-2.5,top-10,5,20);ctx.fillStyle='#d9b20e';ctx.fillRect(x-(f>0?3.5:-2.5),top-11,1,22);
+    const f=fx;ctx.fillStyle='#16171a';ctx.fillRect(x-2.5,top-10,5,20);ctx.fillStyle='#d9b20e';ctx.fillRect(x-(f>0?3.5:-2.5),top-11,1,22);
     for(let k=0;k<3;k++){const ly=top-6+k*6;ctx.fillStyle='#0b0b0d';ctx.fillRect(f>0?x+2.5:x-6.5,ly-2.6,4,1.4);
-     if(k===on){const ex=x+f*5,g=ctx.createRadialGradient(ex,ly,0,ex,ly,9);g.addColorStop(0,'rgba('+col+',.95)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(ex-9,ly-9,18,18)}}}}}}
+     if(k===on){const ex=x+f*5,g=ctx.createRadialGradient(ex,ly,0,ex,ly,9);g.addColorStop(0,'rgba('+col+',.95)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(ex-9,ly-9,18,18)}}}}
+const DSIG=[];for(const g of DSEG)for(const dd of[1,-1]){const end=dd>0?g.b:g.a;if(!hasSig(end[0],end[1]))continue;const ux=dd*g.ux,uy=dd*g.uy,n=NODE(end[0],end[1]),e=boxExit(end[0],end[1],ux,uy)+31,o=DW/2+8;
+ DSIG.push({i:end[0],j:end[1],x:n.x-ux*e-uy*o,y:n.y-uy*e+ux*o,fx:-ux,fy:-uy})}
+function drawDiagSignals(visR){const H=30*HT/SQ+6;for(const d of DSIG){if(!visR(d.x-20,d.y-H-30,40,H+50))continue;const st=lightOfD(d.i,d.j);sigHead(d.x,d.y,d.fx,d.fy,st==='r'?0:st==='y'?1:2,H)}}
+function drawSignals(visR){const H=30*HT/SQ+6;drawDiagSignals(visR);
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-60,iy-60-H,RWX[i]+120,RWY[j]+120+H))continue;
+  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2;sigHead(m.px,m.py,m.fx,m.fy,on,H)}}}
 // One street-sign post per junction, tucked into a corner of the sidewalk, with two stacked blades: the cross street on top, the other below
 const SIGNS=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(legs(i,j)<3)continue;const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];
  const cs=[[1,1,i<N&&j<N&&blockAt(i,j)],[-1,1,i>0&&j<N&&blockAt(i-1,j)],[1,-1,i<N&&j>0&&blockAt(i,j-1)],[-1,-1,i>0&&j>0&&blockAt(i-1,j-1)]].filter(c=>c[2]);if(!cs.length)continue;const c=cs[(i*7+j*3)%cs.length];
@@ -328,7 +332,7 @@ function drawSigns(visR){ctx.font='700 7px Rubik,system-ui,sans-serif';ctx.textB
   for(const[k,txt,arrow]of[[0,g.h,'↔'],[1,g.v,'↕']]){const y=by+k*12;ctx.fillStyle='#1d6b3a';ctx.fillRect(bx,y,tw,10);ctx.strokeStyle='rgba(238,244,238,.9)';ctx.lineWidth=.6;ctx.strokeRect(bx+.7,y+.7,tw-1.4,8.6);ctx.fillStyle='#fff';ctx.fillText(txt,bx+4,y+5.3);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillText(arrow,bx+tw-9,y+5.3)}
   ctx.fillStyle='#8a8f96';ctx.beginPath();ctx.arc(g.x,g.y,2.4,0,7);ctx.fill();ctx.fillStyle='#d8dbe0';ctx.beginPath();ctx.arc(g.x-.6,g.y-.6,1,0,7);ctx.fill()}
  ctx.textAlign='center'}
-function glowSignals(visR,gs){const H=30*HT/SQ+6;for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-60,RY[j]-60-H,RWX[i]+120,RWY[j]+120+H))continue;
+function glowSignals(visR,gs){const H=30*HT/SQ+6;for(const d of DSIG){if(!visR(d.x-20,d.y-H-30,40,H+50))continue;const st=lightOfD(d.i,d.j),on=st==='r'?0:st==='y'?1:2;if(d.fy>0)gs('rgba('+SCOL[on]+',1)',d.x,d.y-H-6+on*6,12,.6)}for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-60,RY[j]-60-H,RWX[i]+120,RWY[j]+120+H))continue;
  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,c='rgba('+SCOL[on]+',1)';gs(c,m.gx,m.gy,m.gr*1.2,.22);if(m.fy>0)gs(c,m.px,m.py-H-6+on*6,12,.6);else if(!m.fy)gs(c,m.px+m.fx*6,m.py-H-6+on*6,10,.45)}}}
 // Diagonal avenues: road, sidewalks, markings and stop bars, clipped to the block they cut through
 function drawDiags(visR){for(const g of DSEG){const bl=blocks[g.bi*N+g.bj];if(!visR(bl.x-10,bl.y-10,bl.w+20,bl.h+20))continue;
@@ -473,7 +477,7 @@ function walkJoints(bl){const{x,y,w,h}=bl,S=SW,c=ctx;
 
 // Street trees on pavement get a proper pit: a square of soil with a cast-iron grate and a raised concrete lip
 function pitFor(bl,tr){if(tr.pit!==undefined)return tr.pit;const ring=tr.x-bl.x<SW+6||bl.x+bl.w-tr.x<SW+6||tr.y-bl.y<SW+6||bl.y+bl.h-tr.y<SW+6;
- return tr.pit=!(bl.park||bl.type==='shore')&&(ring||inDiag(tr.x,tr.y,SW+4)||!['res','field'].includes(bl.type))}
+ return tr.pit=!(bl.park||bl.type==='shore')&&(ring||inDiag(tr.x,tr.y,SW+4)||!['res','field','wedge'].includes(bl.type))}
 function treePits(visR){for(const bl of blocks){if(!bl.trees.length||!visR(bl.x-30,bl.y-30,bl.w+60,bl.h+60))continue;
  for(const tr of bl.trees){if(!pitFor(bl,tr))continue;const r=Math.max(7,Math.min(10,tr.r*.62)),x=tr.x-r,y=tr.y-r,d=r*2;
   ctx.fillStyle='#bdb7aa';ctx.fillRect(x-1.5,y-1.5,d+3,d+3);ctx.fillStyle='#3a2c20';ctx.fillRect(x,y,d,d);
