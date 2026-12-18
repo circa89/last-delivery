@@ -257,10 +257,11 @@ function sigArms(i,j){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j],cx=ix+wv/2,cy=
 const SARM=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)SARM[i*(N+1)+j]=hasSig(i,j)?sigArms(i,j):null;
 function drawSignals(visR){
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-50,iy-50,RWX[i]+100,RWY[j]+100))continue;
-  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,x=m.px,y=m.py;
-   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-3,y-6,10,20);
-   ctx.fillStyle='#d9b20e';ctx.fillRect(x-5,y-9,10,20);ctx.fillStyle='#141417';ctx.fillRect(x-4,y-8,8,18);
-   for(let k=0;k<3;k++){ctx.fillStyle=k===on?['#ff3a30','#ffc22e','#3dff7a'][k]:['#3a1512','#3a2e10','#0f3319'][k];ctx.beginPath();ctx.arc(x,y-4.5+k*5.4,2.2,0,7);ctx.fill()}}}}
+  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,x=m.px,y=m.py,hz=m.hor,w=hz?20:10,h=hz?10:20,col=['255,60,50','255,190,40','70,255,120'][on];
+   // soft glow in the live colour, then a slim housing on top of it
+   const gr=ctx.createRadialGradient(x,y,0,x,y,16);gr.addColorStop(0,'rgba('+col+',.55)');gr.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=gr;ctx.fillRect(x-16,y-16,32,32);
+   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-w/2+2,y-h/2+3,w,h);ctx.fillStyle='#202125';ctx.fillRect(x-w/2,y-h/2,w,h);
+   const o=(on-1)*6,lx=hz?x+o:x,ly=hz?y:y+o,lg=ctx.createRadialGradient(lx,ly,0,lx,ly,5);lg.addColorStop(0,'rgba('+col+',1)');lg.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=lg;ctx.fillRect(lx-5,ly-5,10,10)}}}
 // One street-sign post per junction, tucked into a corner of the sidewalk, with two stacked blades: the cross street on top, the other below
 const SIGNS=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(legs(i,j)<3)continue;const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];
  const cs=[[1,1,i<N&&j<N&&blockAt(i,j)],[-1,1,i>0&&j<N&&blockAt(i-1,j)],[1,-1,i<N&&j>0&&blockAt(i,j-1)],[-1,-1,i>0&&j>0&&blockAt(i-1,j-1)]].filter(c=>c[2]);if(!cs.length)continue;const c=cs[(i*7+j*3)%cs.length];
@@ -273,7 +274,7 @@ function drawSigns(visR){ctx.font='700 7px Rubik,system-ui,sans-serif';ctx.textB
   ctx.fillStyle='#8a8f96';ctx.beginPath();ctx.arc(g.x,g.y,2.4,0,7);ctx.fill();ctx.fillStyle='#d8dbe0';ctx.beginPath();ctx.arc(g.x-.6,g.y-.6,1,0,7);ctx.fill()}
  ctx.textAlign='center'}
 function glowSignals(visR,gs){for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-50,RY[j]-50,RWX[i]+100,RWY[j]+100))continue;
- for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,col=['rgba(255,40,40,1)','rgba(255,190,40,1)','rgba(60,255,110,1)'][on];gs(col,m.px,m.py-4.5+on*5.4,9,.6)}}}
+ for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,col=['rgba(255,40,40,1)','rgba(255,190,40,1)','rgba(60,255,110,1)'][on],o=(on-1)*6;gs(col,m.hor?m.px+o:m.px,m.hor?m.py:m.py+o,14,.5)}}}
 // Road surface markings
 function drawRoads(x0,x1,y0,y1,visR){
  ctx.save();ctx.font='700 15px Rubik,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.17)';
