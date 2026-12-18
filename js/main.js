@@ -27,3 +27,19 @@ function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;
   if(f!==lastFilt){lastFilt=f;cv.style.filter=f||'none'}}catch(e){console.error(e)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+
+// iPhone help: controllers only work in Safari itself, so point people there and to Safari's Hide Toolbar for full screen
+{const ua=navigator.userAgent,ios=/iPhone|iPod|iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+ stand=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true,
+ safari=/Safari\//.test(ua)&&/Version\//.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua),el=$('iostip'),GH='https://circa89.github.io/last-delivery/';
+ let seen=0;try{seen=+localStorage.getItem('ld_iostip')||0}catch(e){}
+ const url=location.hostname.endsWith('github.io')?location.href:GH;
+ let html='';
+ if(ios&&stand)html='<b>Playing with a controller?</b> Apple doesn\'t let Home Screen apps see controllers on iPhone. <a href="'+url+'" target="_blank" rel="noopener">Open the game in Safari</a>, turn your phone sideways, then tap <b>•••</b> by the address bar → <b>Hide Toolbar</b> for full screen.';
+ else if(ios&&safari&&!seen)html='<b>Full screen with a controller:</b> turn your phone sideways, then tap <b>•••</b> (or <b>aA</b>) by the address bar → <b>Hide Toolbar</b>. Your controller works here in Safari.';
+ else if(ios&&!safari)html='<b>Playing with a controller?</b> This app can\'t pass controllers to games. <a href="'+GH+'" target="_blank" rel="noopener">Open the game in Safari</a>, turn your phone sideways, then tap <b>•••</b> → <b>Hide Toolbar</b> for full screen.';
+ if(html&&el){el.innerHTML='<button class="x" aria-label="Close">×</button>'+html;el.hidden=false;el.querySelector('.x').addEventListener('click',()=>{el.hidden=true;try{localStorage.setItem('ld_iostip','1')}catch(e){}})}
+ // Safari resizes when its toolbar hides; follow it
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{resize();mkLight()});
+ addEventListener('orientationchange',()=>setTimeout(()=>{resize();mkLight()},350));}
+document.body.classList.toggle('titled',!$('title').hidden);

@@ -28,7 +28,7 @@ function pollPad(dt){let g=null,ps=[];
  if(typeof navigator.getGamepads!=='function'){GP.status='This browser has no controller support';return}
  try{ps=navigator.getGamepads()||[]}catch(e){GP.status='This view blocks controllers';return}
  for(const q of ps)if(q&&q.connected!==false&&(q.buttons||[]).length){g=q;break}
- if(!g){GP.status='No controller yet: connect it and press any button';if(GP.on){GP.on=false;GP.fire=false;document.body.classList.remove('gpad')}return}
+ if(!g){GP.status=(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&/iPhone|iPad/.test(navigator.userAgent)?'Home Screen apps can\'t see controllers on iPhone. Play in Safari and use ••• → Hide Toolbar':'No controller yet: connect it and press any button';if(GP.on){GP.on=false;GP.fire=false;document.body.classList.remove('gpad')}return}
  GP.status='Connected: '+(g.id||'controller').slice(0,40);if(!GP.on){GP.on=true;toast('Controller connected')}
  if(g.buttons.some(q=>q.pressed)||Math.hypot(g.axes[0]||0,g.axes[1]||0)>.4)document.body.classList.add('gpad');
  const std=g.mapping==='standard',b=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4)),pr=i=>b(i)&&!GP.prev[i];
