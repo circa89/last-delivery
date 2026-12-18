@@ -111,3 +111,9 @@ $('wring').addEventListener('pointerup',e=>{const d=e.target.closest('.wi');if(!
 $('wheel').addEventListener('pointerdown',e=>{if(e.target===$('wheel'))closeWheel(false)});
 // weapon button label
 let lastWp='';function updWpnBtn(){const w=curW(),sh={fists:'Fists',pistol:'Pistol',smg:'SMG',shotgun:'Shotgun',rocket:'Rocket'}[w]||WD[w].n,am=w==='fists'?'':String(P.ammo[w]|0),v=sh+'|'+am;if(v===lastWp)return;lastWp=v;$('wpn').innerHTML='<b>'+sh+'</b>'+(am?'<i>'+am+'</i>':'')}
+
+// ---------- the Action button: one button that does whatever makes sense right here
+function nearCar(){let best=null,bd=64;for(const c of cars){if(c.drv==='cop'&&c.v>.5)continue;const d=hyp(c.x-P.x,c.y-P.y);if(d<bd){bd=d;best=c}}return best}
+function action(){if(mode!=='play')return;if(room){if(roomTarget())roomAct();return}if(P.car){toggleCar();return}if(P.near){doAct();return}toggleCar()}
+let lastAct='';function updActBtn(){let l='Action';if(room)l=roomTarget()?(room.kind==='thrift'?'Browse':'Talk'):'Action';else if(P.car)l='Get out';else if(P.near)l=P.near.menu==='dealer'?'Buy':'Enter';else if(nearCar())l='Get in';
+ if(l!==lastAct){lastAct=l;const b=$('car');b.textContent=l;b.classList.toggle('long',l.length>5)}}

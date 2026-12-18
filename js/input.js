@@ -8,7 +8,7 @@ const endJ=e=>{if(joy&&e.pointerId===joy.id)joy=null};pad.addEventListener('poin
 const fb=$('fire');
 fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fire=1;try{fb.setPointerCapture(e.pointerId)}catch(_){}});
 fb.addEventListener('pointerup',()=>inp.fire=0);fb.addEventListener('pointercancel',()=>inp.fire=0);
-$('car').addEventListener('pointerdown',e=>{e.preventDefault();toggleCar()});
+$('car').addEventListener('pointerdown',e=>{e.preventDefault();action()});
 
 $('act').addEventListener('click',()=>doAct());
 $('phoneB').addEventListener('click',()=>openPhone());$('menuB').addEventListener('click',()=>openPause());

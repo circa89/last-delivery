@@ -2,7 +2,7 @@
 // ---------- HUD
 let lastH='',lastEf='';
 let lastSt='';
-function hud(){updWpnBtn();if(!room){const tg=P.car||P,sn=mode==='play'?streetAt(tg.x,tg.y):'';if(sn!==lastSt){lastSt=sn;const e=$('street');e.textContent=sn;e.classList.remove('alarm')}}else if(!room.alarm&&lastSt!==room.s.n){lastSt=room.s.n;$('street').textContent=room.s.n}let ef='';if(P.eff)for(const k in P.eff)if(P.eff[k]>0)ef+='<span>'+EFFN[k]+' '+Math.ceil(P.eff[k])+'s</span>';if(ef!==lastEf){lastEf=ef;$('effs').innerHTML=ef}
+function hud(){updWpnBtn();updActBtn();if(!room){const tg=P.car||P,sn=mode==='play'?streetAt(tg.x,tg.y):'';if(sn!==lastSt){lastSt=sn;const e=$('street');e.textContent=sn;e.classList.remove('alarm')}}else if(!room.alarm&&lastSt!==room.s.n){lastSt=room.s.n;$('street').textContent=room.s.n}let ef='';if(P.eff)for(const k in P.eff)if(P.eff[k]>0)ef+='<span>'+EFFN[k]+' '+Math.ceil(P.eff[k])+'s</span>';if(ef!==lastEf){lastEf=ef;$('effs').innerHTML=ef}
  $('phoneB').classList.toggle('ping',!M.active&&!!MIS[M.i]);
  const tc=(P.thr&&P.thr[P.tk])|0,st=stars(),w=curW(),s=P.tk+tc+'|'+(P.hid?1:0)+'|'+(P.seen?1:0)+'|'+cash+'|'+st+'|'+Math.round(P.hp)+'|'+Math.round(P.ar)+'|'+w+'|'+(P.ammo[w]||0);if(s===lastH)return;lastH=s;
  $('cash').textContent='$'+cash.toLocaleString();
