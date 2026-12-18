@@ -9,15 +9,21 @@ const darkness=()=>clamp(.4+.24*Math.sin(t/38),0,.7);
 const PANTS=['#2b3445','#1f2733','#3a3a3f','#4a4036','#5b5446','#22262c','#3d4a5c','#6b5a45','#2f2a2a'],SHOES=['#f1efe9','#1b1b1d','#3a2a1e','#d9d4c7','#5b3a26','#20232b'];
 // Pedestrians: proper walk cycle (stride grows with speed, hips and shoulders counter-rotate, a little bob),
 // trousers and shoes, shaded clothes with seams, ears and textured hair, hoods and backpacks for variety.
-function drawPed(p,me){const mv=p.moving,ph=(p.wob||0)*1.6,s1=mv?Math.sin(ph):0,fast=(p.spd||0)>1.6,st=fast?6.4:4.4,
-  bob=mv?Math.abs(Math.cos(ph))*(fast?.7:.4):Math.sin(t*2.2+(p.x||0)*.1)*.12,breathe=mv?1:1+Math.sin(t*2.2+(p.y||0)*.1)*.025;
+// Ground-locked gait: the foot in stance slides back exactly as fast as the body moves forward, so feet plant instead of skating.
+// Phase advances by distance actually travelled (projected on facing), not by time.
+function gait(ph,A){ph-=Math.floor(ph);if(ph<.6)return[A-2*A*ph/.6,0];const q=(ph-.6)/.4,e=q*q*(3-2*q);return[-A+2*A*e,Math.sin(q*Math.PI)]}
+function stepGait(o,x,y,a,run){const dx=x-(o._gx===undefined?x:o._gx),dy=y-(o._gy===undefined?y:o._gy);o._gx=x;o._gy=y;let d=Math.hypot(dx,dy);if(d>25)d=0;
+ o._gs=(o._gs||0)*.8+d*.2;const tA=o._gs<.06?0:Math.min(run?10:7.5,4.5+o._gs*3.5);o._gA=(o._gA||0)+(tA-(o._gA||0))*.2;
+ if(o._gA>.3)o._gp=(o._gp||0)+(dx*Math.cos(a)+dy*Math.sin(a))/(2*o._gA/.6);const ph=o._gp||0;return{L:gait(ph,o._gA),R:gait(ph+.5,o._gA),A:o._gA,fast:o._gs>1.6}}
+function drawPed(p,me){const G=stepGait(p,p.x,p.y,p.a,(p.spd||0)>1.6),mv=G.A>.3,fast=G.fast,st=G.A,s1=G.A>.3?(G.L[0]-G.R[0])/(2*G.A):0,
+  bob=mv?Math.max(G.L[1],G.R[1])*(fast?.8:.45):Math.sin(t*2.2+(p.x||0)*.1)*.12,breathe=mv?1:1+Math.sin(t*2.2+(p.y||0)*.1)*.025;
  if(p.pants===undefined){const r=srand(((p.x*7)|0)^((p.y*13)|0)^(p.col.length*977));p.pants=p.cop?'#14213f':PANTS[(r()*PANTS.length)|0];p.shoe=p.cop?'#111':SHOES[(r()*SHOES.length)|0];p.bag=!p.cop&&r()<.16?pick(['#2d3b2f','#5a2d2d','#23324d','#3b3b3b']):0;p.hood=!p.cop&&!p.cap&&r()<.14}
  const c=ctx;c.save();c.translate(p.x,p.y);
  c.fillStyle='rgba(0,0,0,.24)';c.beginPath();c.ellipse(1.6,2.4,6.4,5.2,0,0,7);c.fill();
  c.rotate(p.a);if(fast&&mv)c.translate(1,0);
  // legs: trousers from the hips to the feet, then shoes with a pale sole edge
- c.lineCap='round';c.strokeStyle=p.pants;c.lineWidth=3.3;c.beginPath();c.moveTo(-.5,-2.5);c.lineTo(s1*st,-3.1);c.moveTo(-.5,2.5);c.lineTo(-s1*st,3.1);c.stroke();
- for(const[fx,fy]of[[s1*st,-3.2],[-s1*st,3.2]]){c.fillStyle=p.shoe;c.beginPath();c.ellipse(fx+1.4,fy,2.9,1.75,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.18)';c.fillRect(fx+2.6,fy-1,1,2)}
+ c.lineCap='round';c.strokeStyle=p.pants;c.lineWidth=3.3;c.beginPath();c.moveTo(-.5,-2.5);c.lineTo(G.L[0],-3.1);c.moveTo(-.5,2.5);c.lineTo(G.R[0],3.1);c.stroke();
+ for(const[fx,fy,lf]of[[G.L[0],-3.2,G.L[1]],[G.R[0],3.2,G.R[1]]]){c.fillStyle=p.shoe;c.beginPath();c.ellipse(fx+1.4,fy,2.9*(1+.15*lf),1.75*(1+.15*lf),0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.18)';c.fillRect(fx+2.6,fy-1,1,2)}
  c.save();c.rotate(-s1*.13);c.scale(breathe,breathe);
  const arm=p.dark||(p.dark=shade(p.col.length===7?p.col:'#888888',-.25)),w=me?curW():null,armed=w&&w!=='fists';
  if(p.bag){c.fillStyle=p.bag;rrect(c,-8,-4.6,4.4,9.2,1.6);c.fill();c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-8,-.5,4.4,1)}
@@ -228,11 +234,11 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
 function drawDale(x,y,a,moving,wob,run){const F=P.fit>=0?FITS[P.fit]:['Work jacket','#1f2a44','#ff6a1a'],jk=F[1],cap=F[2],jd=shade(jk,-.3),w=curW(),armed=w!=='fists';
  ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.26)';ctx.beginPath();ctx.ellipse(1.8,2.6,7.4,6,0,0,7);ctx.fill();
  if(ringOn){ctx.strokeStyle='rgba(255,210,58,'+(.28+.1*Math.sin(t*3))+')';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,1,13,11,0,0,7);ctx.stroke()}ctx.rotate(a);
- const sw=moving?Math.sin(wob*1.6)*(run?6.5:4.6):0,lean=run?1.5:0;
- ctx.lineCap='round';ctx.strokeStyle='#2a3140';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(-.8-lean,-2.7);ctx.lineTo(sw*.95-lean,-3.4);ctx.moveTo(-.8-lean,2.7);ctx.lineTo(-sw*.95-lean,3.4);ctx.stroke();
- ctx.fillStyle='#1d2433';ctx.beginPath();ctx.ellipse(sw*.95+1.2-lean,-3.5,3.2,2,0,0,7);ctx.ellipse(-sw*.95+1.2-lean,3.5,3.2,2,0,0,7);ctx.fill();
- ctx.fillStyle='#f2f2f2';ctx.beginPath();ctx.ellipse(sw*.95+3.4-lean,-3.5,1.4,1.5,0,0,7);ctx.ellipse(-sw*.95+3.4-lean,3.5,1.4,1.5,0,0,7);ctx.fill();
- ctx.save();ctx.rotate(-(moving?Math.sin(wob*1.6):0)*.12);
+ const G=stepGait(P,x,y,a,run),sw=(G.L[0]-G.R[0])/2,lean=run&&G.A>.3?1.5:0,lf=G.L[0],rf=G.R[0];
+ ctx.lineCap='round';ctx.strokeStyle='#2a3140';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(-.8-lean,-2.7);ctx.lineTo(lf-lean,-3.4);ctx.moveTo(-.8-lean,2.7);ctx.lineTo(rf-lean,3.4);ctx.stroke();
+ ctx.fillStyle='#1d2433';ctx.beginPath();ctx.ellipse(lf+1.2-lean,-3.5,3.2*(1+.15*G.L[1]),2,0,0,7);ctx.ellipse(rf+1.2-lean,3.5,3.2*(1+.15*G.R[1]),2,0,0,7);ctx.fill();
+ ctx.fillStyle='#f2f2f2';ctx.beginPath();ctx.ellipse(lf+3.4-lean,-3.5,1.4,1.5,0,0,7);ctx.ellipse(rf+3.4-lean,3.5,1.4,1.5,0,0,7);ctx.fill();
+ ctx.save();ctx.rotate(-(G.A>.3?sw/G.A:0)*.12);
  ctx.fillStyle=jd;
  if(armed){// guns sit in the right hand, off to his side; long guns get the left hand on the fore-grip, the rocket rides the right shoulder
   const gy=5.6,L=w==='rocket'?21:w==='shotgun'?17:w==='smg'?13:10,two=w!=='pistol';ctx.lineCap='round';ctx.strokeStyle=jd;ctx.lineWidth=3.1;ctx.beginPath();
