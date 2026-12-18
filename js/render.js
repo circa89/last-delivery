@@ -127,7 +127,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const h of hides)if(h.k==='bush'&&vis(h.x,h.y))drawHide(h);
  for(const c of cars)if(vis(c.x,c.y))drawCar(c);
  for(const b of vb)if(b.xp)drawXp(b);
- drawSignals(visR);drawSigns(visR);
+ drawSignals(visR);
  for(const l of lamps)if(vis(l.x,l.y)){ctx.strokeStyle='#26262b';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.x,l.y-LH);ctx.lineTo(l.hx,l.hy-LH);ctx.stroke();ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(l.x,l.y,3,0,7);ctx.fill();ctx.fillStyle='#fff1c4';ctx.beginPath();ctx.ellipse(l.hx,l.hy-LH,3.4,2.4,Math.atan2(l.hy-l.y,l.hx-l.x),0,7);ctx.fill()}
  vb.sort((a,b)=>(a.y+a.h)-(b.y+b.h)||a.h3-b.h3);
  for(const b of vb)if(!b.xp)drawBld(b,cx,cy);
@@ -249,24 +249,16 @@ function drawFlocks(flying,vis){for(const f of flocks){if(!!f.fly!==flying||!vis
 // Mast-arm signals: a pole on the far right corner of each approach, an arm over its lanes, one head per lane
 const SGH=()=>44*HT/SQ;
 function sigArms(i,j){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j],cx=ix+wv/2,cy=iy+wh/2,out=[];
- // [travel dir, approach exists, my road width, cross road width, is horizontal, cross street name]
  for(const[dx,dy,has]of[[1,0,hLive(j,i-1)],[-1,0,hLive(j,i)],[0,1,vLive(i,j-1)],[0,-1,vLive(i,j)]]){if(!has)continue;const hor=dx!==0,myW=hor?wh:wv,xW=hor?wv:wh,rx=-dy,ry=dx;
-  const far=xW/2+22,side=myW/2+11,px=cx+dx*far+rx*side,py=cy+dy*far+ry*side,n=nLanes(myW),heads=[];
-  for(let l=0;l<n;l++){const lo=laneOff(l);heads.push([cx+dx*(far-2)+rx*lo,cy+dy*(far-2)+ry*lo])}
-  out.push({px,py,ex:cx+dx*(far-2)+rx*4,ey:cy+dy*(far-2)+ry*4,heads,hor,dir:-(dx+dy)})}
+  const near=xW/2+17,side=myW/2+10;out.push({px:cx-dx*near+rx*side,py:cy-dy*near+ry*side,hor})}
  return out}
 const SARM=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)SARM[i*(N+1)+j]=hasSig(i,j)?sigArms(i,j):null;
-function drawSignals(visR){ctx.lineCap='round';
- for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-40,iy-40,RWX[i]+80,RWY[j]+80))continue;
-  for(const m of A){ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(m.px+3,m.py+4);ctx.lineTo(m.ex+3,m.ey+4);ctx.stroke()}
-  for(const m of A){const s=lightOf(i,j,m.hor);
-   ctx.strokeStyle='#4a4c53';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(m.px,m.py);ctx.lineTo(m.ex,m.ey);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(m.px,m.py);ctx.lineTo(m.ex,m.ey);ctx.stroke();
-   ctx.fillStyle='#26272c';ctx.beginPath();ctx.arc(m.px,m.py,3.6,0,7);ctx.fill();ctx.fillStyle='#5a5c63';ctx.beginPath();ctx.arc(m.px-.8,m.py-.8,1.6,0,7);ctx.fill();
-   // one head per lane, hanging on the arm, seen from above: yellow-edged backplate, three lamps, only the live one lit
-   const hz=m.hor,on=s==='r'?0:s==='y'?1:2,cols=['#ff3a30','#ffc22e','#3dff7a'],dim=['#3a1512','#3a2e10','#0f3319'];
-   for(const[hx,hy]of m.heads){const w=hz?15:7,hh=hz?7:15;ctx.fillStyle='#d9b20e';ctx.fillRect(hx-w/2-1,hy-hh/2-1,w+2,hh+2);ctx.fillStyle='#141417';ctx.fillRect(hx-w/2,hy-hh/2,w,hh);
-    for(let k=0;k<3;k++){const o=(k-1)*4.4*(m.dir||1),lx=hz?hx+o:hx,ly=hz?hy:hy+o;ctx.fillStyle=k===on?cols[k]:dim[k];ctx.beginPath();ctx.arc(lx,ly,1.7,0,7);ctx.fill()}}}}
- ctx.lineCap='butt'}
+function drawSignals(visR){
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-50,iy-50,RWX[i]+100,RWY[j]+100))continue;
+  for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,x=m.px,y=m.py;
+   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-3,y-6,10,20);
+   ctx.fillStyle='#d9b20e';ctx.fillRect(x-5,y-9,10,20);ctx.fillStyle='#141417';ctx.fillRect(x-4,y-8,8,18);
+   for(let k=0;k<3;k++){ctx.fillStyle=k===on?['#ff3a30','#ffc22e','#3dff7a'][k]:['#3a1512','#3a2e10','#0f3319'][k];ctx.beginPath();ctx.arc(x,y-4.5+k*5.4,2.2,0,7);ctx.fill()}}}}
 // One street-sign post per junction, tucked into a corner of the sidewalk, with two stacked blades: the cross street on top, the other below
 const SIGNS=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(legs(i,j)<3)continue;const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];
  const cs=[[1,1,i<N&&j<N&&blockAt(i,j)],[-1,1,i>0&&j<N&&blockAt(i-1,j)],[1,-1,i<N&&j>0&&blockAt(i,j-1)],[-1,-1,i>0&&j>0&&blockAt(i-1,j-1)]].filter(c=>c[2]);if(!cs.length)continue;const c=cs[(i*7+j*3)%cs.length];
@@ -278,11 +270,14 @@ function drawSigns(visR){ctx.font='700 7px Rubik,system-ui,sans-serif';ctx.textB
   for(const[k,txt,arrow]of[[0,g.h,'↔'],[1,g.v,'↕']]){const y=by+k*12;ctx.fillStyle='#1d6b3a';ctx.fillRect(bx,y,tw,10);ctx.strokeStyle='rgba(238,244,238,.9)';ctx.lineWidth=.6;ctx.strokeRect(bx+.7,y+.7,tw-1.4,8.6);ctx.fillStyle='#fff';ctx.fillText(txt,bx+4,y+5.3);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillText(arrow,bx+tw-9,y+5.3)}
   ctx.fillStyle='#8a8f96';ctx.beginPath();ctx.arc(g.x,g.y,2.4,0,7);ctx.fill();ctx.fillStyle='#d8dbe0';ctx.beginPath();ctx.arc(g.x-.6,g.y-.6,1,0,7);ctx.fill()}
  ctx.textAlign='center'}
-function glowSignals(visR,gs){for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-40,RY[j]-40,RWX[i]+80,RWY[j]+80))continue;
- for(const m of A){const s=lightOf(i,j,m.hor),col=s==='r'?'rgba(255,40,40,1)':s==='y'?'rgba(255,190,40,1)':'rgba(60,255,110,1)',on=s==='r'?0:s==='y'?1:2,o=(on-1)*4.4*(m.dir||1);
-  for(const[hx,hy]of m.heads){gs(col,m.hor?hx+o:hx,m.hor?hy:hy+o,9,.55)}}}}
+function glowSignals(visR,gs){for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-50,RY[j]-50,RWX[i]+100,RWY[j]+100))continue;
+ for(const m of A){const s=lightOf(i,j,m.hor),on=s==='r'?0:s==='y'?1:2,col=['rgba(255,40,40,1)','rgba(255,190,40,1)','rgba(60,255,110,1)'][on];gs(col,m.px,m.py-4.5+on*5.4,9,.6)}}}
 // Road surface markings
 function drawRoads(x0,x1,y0,y1,visR){
+ ctx.save();ctx.font='700 15px Rubik,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.17)';
+ for(let q=0;q<=N;q++){for(let i=0;i<N;i++){if(!hLive(q,i))continue;const a2=RX[i]+RWX[i],b2=RX[i+1];if(b2<x0||a2>x1)continue;const w=RWY[q],y=RY[q]+w/2-(nLanes(w)>1?LW:LW/2);if(y<y0-40||y>y1+40)continue;ctx.fillText(HNAME[q].toUpperCase(),(a2+b2)/2,y+1)}
+  for(let j=0;j<N;j++){if(!vLive(q,j))continue;const a2=RY[j]+RWY[j],b2=RY[j+1];if(b2<y0||a2>y1)continue;const w=RWX[q],x=RX[q]+w/2-(nLanes(w)>1?LW:LW/2);if(x<x0-40||x>x1+40)continue;ctx.save();ctx.translate(x,(a2+b2)/2);ctx.rotate(-Math.PI/2);ctx.fillText(VNAME[q].toUpperCase(),0,1);ctx.restore()}}
+ ctx.restore();
  // curb edge lines
  ctx.lineWidth=2;ctx.strokeStyle='rgba(235,235,225,.55)';ctx.beginPath();
  for(let q=0;q<=N;q++){const ry=RY[q],hw=RWY[q],rx=RX[q],vw=RWX[q];
