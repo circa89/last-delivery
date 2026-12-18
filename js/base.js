@@ -164,7 +164,7 @@ function edgeSpot(b){const i=b.inn,o=11;
  if(b.x<=i.x+1)return{x:i.x-o,y:b.y+b.h/2,side:'w'};
  return{x:i.x+i.w+o,y:b.y+b.h/2,side:'e'}}
 {
- const STORES=[['Corner Mart','mart'],['Liquor Barn','liquor'],['Pawn King','pawn'],['Donut Hut','donut'],['Cell Shack','phone'],['Taco Loco','taco'],['Vape Cave','vape'],['Green Leaf','weed'],['Burger Bros','burger']],BANKS=['First Lakes Bank','Badger Savings','Union Trust'];
+ const STORES=[['Corner Mart','mart'],['Liquor Barn','liquor'],['Pawn King','pawn'],['Donut Hut','donut'],['Cell Shack Electronics','phone'],['Taco Loco','taco'],['Vape Cave','vape'],['Green Leaf','weed'],['Burger Bros','burger']],BANKS=['First Lakes Bank','Badger Savings','Union Trust'];
  const biz=blds.filter(b=>b.biz&&!b.ware&&!b.xp&&!b.mall),bySize=biz.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
  bySize.slice(0,3).forEach((b,k)=>{b.bank=1;b.h3=Math.max(b.h3,rnd(165,200));b.wall='#d8d2c4';b.col='#8a8f96';spots.push({...edgeSpot(b),b,n:BANKS[k],menu:'bank',val:[18000,30000],heat:12,need:4.5,cd:0})});
  const rest=bySize.slice(3).sort(()=>Math.random()-.5);rest.slice(9,13).forEach(b=>{b.thrift=1;thrifts.push({...edgeSpot(b),b,cd:0,n:'Thrift store',menu:'thrift'})});

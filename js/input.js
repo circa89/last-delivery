@@ -12,7 +12,7 @@ $('car').addEventListener('pointerdown',e=>{e.preventDefault();action()});
 
 $('act').addEventListener('click',()=>doAct());
 $('phoneB').addEventListener('click',()=>openPhone());$('menuB').addEventListener('click',()=>openPause());
-addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR')doAct();if(e.code==='KeyB')openBag();if(e.code==='KeyN'&&P.car)nextStation();if(e.code==='KeyM'){if(MAPV.open)closeMap();else openMap()}if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(MAPV.open)closeMap();else if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR')doAct();if(e.code==='KeyB')openBag();if(e.code==='KeyN'&&(P.car||P.phones))nextStation();if(e.code==='KeyM'){if(MAPV.open)closeMap();else openMap()}if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(MAPV.open)closeMap();else if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;inp.fire=0;joy=null});
 function readInput(){let x=0,y=0;
@@ -42,7 +42,7 @@ function pollPad(dt){let g=null,ps=[];
   if(pr(1)&&!$('panel').hidden)closePanel();if(pr(9)&&!$('panel').hidden&&$('panel').dataset.kind==='pause')closePanel()}
  else{GP.fi=-1;
   if(mode==='cut'){if(pr(0))tapScene();if(pr(9)&&scene)$('skip').click()}
-  else if(mode==='play'){if(pr(0))doAct();if(pr(2))toggleCar();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause();if(pr(11)||pr(10))openMap();if(P.car&&(pr(14)||pr(15)))setStation(RADIO.st+(pr(15)?1:-1));
+  else if(mode==='play'){if(pr(0))doAct();if(pr(2))toggleCar();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause();if(pr(11)||pr(10))openMap();if((P.car||P.phones)&&(pr(14)||pr(15)))setStation(RADIO.st+(pr(15)?1:-1));
    // hold Y for the weapon wheel, hold LB for quick items; a quick tap swaps weapons / opens the bag
    for(const[bi,kind,tap]of[[3,'w',()=>swap(true)],[4,'i',()=>openBag()]]){const key='h'+bi;if(b(bi)){GP[key]=(GP[key]||0)+dt;if(GP[key]>.25&&!WH.open&&!GP[key+'o']){GP[key+'o']=1;openWheel(kind,0,0)}if(WH.open&&WH.kind===kind)wheelAim(lx*100,ly*100)}
     else if(GP[key]){if(WH.open&&WH.kind===kind)closeWheel(true);else if(!GP[key+'o'])tap();GP[key]=0;GP[key+'o']=0}}}}

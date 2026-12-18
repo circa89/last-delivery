@@ -93,7 +93,7 @@ function setMapKind(k){MAPV.kind=k;$('mreg').textContent=k==='city'?'Region':'Po
 const WH={open:0,kind:null,items:[],sel:-1,ox:0,oy:0};
 function wheelItems(kind){if(kind==='w'){const a=P.wpn.map((w,i)=>({k:'w',i,lab:WD[w].n,sub:w==='fists'?'':(P.ammo[w]|0)+' rounds',dis:w!=='fists'&&!(P.ammo[w]>0)}));for(const q of['grenade','molotov'])if(P.thr[q]>0)a.push({k:'t',q,lab:q==='grenade'?'Grenades':'Molotovs',sub:'×'+P.thr[q]});return a}
  return Object.keys(P.inv).filter(k=>P.inv[k]>0&&GOODS[k]&&GOODS[k].u).slice(0,8).map(k=>({k:'i',q:k,lab:GOODS[k].n,sub:'×'+P.inv[k],ico:icon(k)}))}
-function openWheel(kind,x,y){if(mode!=='play'||WH.open)return false;const it=wheelItems(kind);if(!it.length){toast(kind==='w'?'No weapons':'Bag is empty');return false}
+function openWheel(kind,x,y){if(mode!=='play'||WH.open)return false;const it=wheelItems(kind);if(!it.length){toast(kind==='w'?'No weapons':'Backpack is empty');return false}
  WH.open=1;WH.kind=kind;WH.items=it;WH.ox=x;WH.oy=y;inp.fire=0;const n=it.length,R=n>6?112:100;
  $('wring').innerHTML=it.map((q,k)=>{const a=-Math.PI/2+k*2*Math.PI/n;return'<div class="wi'+(q.dis?' dis':'')+'" data-k="'+k+'" style="left:'+(140+Math.cos(a)*R)+'px;top:'+(140+Math.sin(a)*R)+'px">'+(q.ico||'')+'<b>'+q.lab+'</b><i>'+(q.sub||'')+'</i></div>'}).join('');
  setSel(kind==='w'?it.findIndex(q=>q.k==='w'&&q.i===P.wi):-1);$('wheel').hidden=false;vib(10);return true}

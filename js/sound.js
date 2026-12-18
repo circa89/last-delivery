@@ -32,10 +32,15 @@ const RADIO={st:0,on:false,next:0,step:0,bus:null,lp:null,crackT:0};
 const STATIONS=[{n:'Radio off'},
  {n:'KASH 88.1',g:'Synthwave Nights',bpm:96,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],kind:'synth'},
  {n:'WLDY 94.7',g:'Low Beats',bpm:80,prog:[[50,53,57,60],[55,59,62,65],[48,52,55,59],[57,61,64,67]],kind:'lofi'},
- {n:'Gravel 101.5',g:'Roadhouse',bpm:116,prog:[[52,56,59],[57,61,64],[59,63,66],[52,56,59]],kind:'country'}];
+ {n:'Gravel 101.5',g:'Roadhouse',bpm:116,prog:[[52,56,59],[57,61,64],[59,63,66],[52,56,59]],kind:'country'},
+ {n:'KRSH 103.9',g:'Port Ashby Rock',bpm:132,prog:[[40,47,52],[43,50,55],[45,52,57],[38,45,50]],kind:'rock'}];
 const mf=m=>440*Math.pow(2,(m-69)/12);
-function radioBus(){if(RADIO.bus||!AC)return;RADIO.lp=AC.createBiquadFilter();RADIO.lp.type='lowpass';RADIO.lp.frequency.value=9000;RADIO.bus=AC.createGain();RADIO.bus.gain.value=0;RADIO.bus.connect(RADIO.lp);RADIO.lp.connect(MG)}
-function vnote(t0,f,dur,type,vol,cut,det){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;fl.type='lowpass';fl.frequency.value=cut||3000;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.02,dur*.2));g.gain.setTargetAtTime(0,t0+dur*.7,dur*.25);o.connect(fl);fl.connect(g);g.connect(RADIO.bus);o.start(t0);o.stop(t0+dur*1.6+.1)}
+function radioBus(){if(RADIO.bus||!AC)return;RADIO.lp=AC.createBiquadFilter();RADIO.lp.type='lowpass';RADIO.lp.frequency.value=9000;RADIO.bus=AC.createGain();RADIO.bus.gain.value=0;RADIO.bus.connect(RADIO.lp);RADIO.lp.connect(MG);
+ // overdrive for the rock station's guitars: a soft-clipping curve, then a cabinet-ish low-pass
+ const ws=AC.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*9)*.8}ws.curve=cv;ws.oversample='2x';
+ const pre=AC.createGain();pre.gain.value=3;const cab=AC.createBiquadFilter();cab.type='lowpass';cab.frequency.value=3200;const post=AC.createGain();post.gain.value=.11;
+ pre.connect(ws);ws.connect(cab);cab.connect(post);post.connect(RADIO.bus);RADIO.dist=pre}
+function vnote(t0,f,dur,type,vol,cut,det){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;fl.type='lowpass';fl.frequency.value=cut||3000;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.02,dur*.2));g.gain.setTargetAtTime(0,t0+dur*.7,dur*.25);o.connect(fl);fl.connect(g);g.connect(RADIO.tgt||RADIO.bus);o.start(t0);o.stop(t0+dur*1.6+.1)}
 function kick(t0,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.13);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.3);o.connect(g);g.connect(RADIO.bus);o.start(t0);o.stop(t0+.32)}
 function drum(t0,kind,v){if(kind==='k')return kick(t0,v);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type=kind==='h'?'highpass':'bandpass';f.frequency.value=kind==='h'?7500:kind==='sh'?5500:1900;const len=kind==='h'?.035:kind==='sh'?.06:.16;g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+len);s.connect(f);f.connect(g);g.connect(RADIO.bus);s.start(t0,Math.random()*.4);s.stop(t0+len+.02);if(kind==='s'){const o=AC.createOscillator(),og=AC.createGain();o.frequency.value=190;og.gain.setValueAtTime(v*.5,t0);og.gain.exponentialRampToValueAtTime(.001,t0+.08);o.connect(og);og.connect(RADIO.bus);o.start(t0);o.stop(t0+.1)}}
 function radioStep(S,st,t0,sd){const bar=Math.floor(st/16)%4,i=st%16,ch=S.prog[bar],root=ch[0];
@@ -47,16 +52,28 @@ function radioStep(S,st,t0,sd){const bar=Math.floor(st/16)%4,i=st%16,ch=S.prog[b
   if(i===0||i===6)for(const m of ch)vnote(tt,mf(m),sd*7,'triangle',.022,1800,Math.random()*10-5);
   if(i===0||i===10)vnote(tt,mf(root-12),sd*3,'sine',.09,400);if(i===14&&Math.random()<.5)vnote(tt,mf(ch[2]+12),sd*2,'sine',.02,2000);
   if(i===0||i===7||i===10)drum(tt,'k',.45);if(i===4||i===12)drum(tt,'s',.12);if(i%2===0)drum(tt,'h',.035)}
+ else if(S.kind==='rock'){// palm-muted eighths, a big open chord to start each bar, a riff fill on bar 4, driving drums
+  RADIO.tgt=RADIO.dist;const five=[root,root+7,root+12];
+  if(i===0)for(const m of five)vnote(t0,mf(m),sd*7,'sawtooth',.09,2400,Math.random()*8-4);
+  else if(i%2===0&&!(bar===3&&i>=8))for(const m of five.slice(0,2))vnote(t0,mf(m),sd*.7,'sawtooth',.07,1300);
+  if(bar===3&&i>=8&&i%2===0){const rf=[0,3,5,7][(i-8)/2];vnote(t0,mf(root+12+rf),sd*1.6,'sawtooth',.08,2600)}
+  if(bar===1&&i===12&&Math.random()<.6)vnote(t0,mf(root+24+pick([0,3,7])),sd*4,'square',.05,3000,12);
+  RADIO.tgt=null;
+  if(i%2===0)vnote(t0,mf(root-12),sd*1.6,'sawtooth',.06,500);
+  if(i===0||i===3||i===8||i===10)drum(t0,'k',.6);if(i===4||i===12)drum(t0,'s',.32);if(i%2===0)drum(t0,'h',i%4===2?.07:.045);
+  if(i===0&&bar===0){const s2=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s2.buffer=NB;s2.loop=true;f.type='highpass';f.frequency.value=5000;g.gain.setValueAtTime(.12,t0);g.gain.exponentialRampToValueAtTime(.001,t0+1.4);s2.connect(f);f.connect(g);g.connect(RADIO.bus);s2.start(t0);s2.stop(t0+1.5)}}
  else{const tt=t0;if(i%4===0){const b=i%8===0?root-12:ch[2]-12;vnote(tt,mf(b),sd*2,'triangle',.08,900)}
   if(i%4===2)for(const m of ch)vnote(tt,mf(m),sd*.6,'triangle',.02,2200);
   if(i%2===0&&Math.random()<.35){const pent=[0,3,5,7,10,12];vnote(tt,mf(root+12+pick(pent)),sd*1.2,'sawtooth',.014,1800)}
   if(i===0||i===8)drum(tt,'k',.4);if(i===4||i===12)drum(tt,'s',.14);if(i%2===0)drum(tt,'sh',.03)}}
-function setStation(k){RADIO.st=(k+STATIONS.length)%STATIONS.length;const S=STATIONS[RADIO.st];try{localStorage.setItem('ld_radio',String(RADIO.st))}catch(e){}updRadioPill();if(P.car)toast(S.g?S.n+' · '+S.g:'Radio off');RADIO.next=0}
+function setStation(k){RADIO.st=(k+STATIONS.length)%STATIONS.length;const S=STATIONS[RADIO.st];try{localStorage.setItem('ld_radio',String(RADIO.st))}catch(e){}updRadioPill();if(P.car||P.phones)toast(S.g?S.n+' · '+S.g:'Radio off');RADIO.next=0}
 function nextStation(){setStation(RADIO.st+1)}
 function updRadioPill(){const S=STATIONS[RADIO.st];$('radioP').textContent=S.g?'♪ '+S.n+' · '+S.g:'♪ Radio off'}
-function updRadio(){if(!AC)return;radioBus();const n=AC.currentTime,S=STATIONS[RADIO.st],on=!!(P.car&&S.prog&&(mode==='play'||mode==='menu'||mode==='cut2')&&!muted);
+function updRadio(){if(!AC)return;radioBus();const n=AC.currentTime,S=STATIONS[RADIO.st],ears=!!(P.car||P.phones),on=!!(ears&&S.prog&&(mode==='play'||mode==='menu'||mode==='cut2')&&!muted);
  RADIO.bus.gain.setTargetAtTime(on?(mode==='menu'?.45:1.35):0,n,.25);RADIO.lp.frequency.setTargetAtTime(mode==='menu'?900:9000,n,.2);
- document.body.classList.toggle('driving',!!P.car&&mode==='play');
+ document.body.classList.toggle('driving',ears&&mode==='play');
+ // on foot with headphones: a touch quieter and tighter, like earbuds
+ if(on&&!P.car)RADIO.bus.gain.setTargetAtTime(mode==='menu'?.35:1.05,n,.25);
  if(!on||mode==='menu'){RADIO.next=0;return}const sd=60/S.bpm/4;if(!RADIO.next||RADIO.next<n)RADIO.next=n+.05;
  while(RADIO.next<n+.25){radioStep(S,RADIO.step,RADIO.next,sd);RADIO.next+=sd;RADIO.step++}}
 {let s=1;try{const v=localStorage.getItem('ld_radio');if(v!==null)s=+v}catch(e){}RADIO.st=clamp(s|0,0,STATIONS.length-1)}

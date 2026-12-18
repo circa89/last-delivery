@@ -135,6 +135,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const al of alleys){if(!visR(al.x,al.y,al.w,al.h))continue;ctx.fillStyle=PAT.asp;ctx.fillRect(al.x,al.y,al.w,al.h);ctx.fillStyle='rgba(10,10,14,.35)';ctx.fillRect(al.x,al.y,al.w,al.h);
   ctx.strokeStyle='rgba(30,28,26,.6)';ctx.lineWidth=2;ctx.beginPath();if(al.v){ctx.moveTo(al.x+al.w/2,al.y);ctx.lineTo(al.x+al.w/2,al.y+al.h)}else{ctx.moveTo(al.x,al.y+al.h/2);ctx.lineTo(al.x+al.w,al.y+al.h/2)}ctx.stroke()}
  drawDiags(visR);diagPools();
+ treePits(visR);
  drawDecals(vis);
  for(const p of props)if(vis(p.x,p.y))drawProp(p);
  for(const q of PARCELS)if(!PFOUND.has(q.i)&&vis(q.x,q.y))drawParcel(q);
@@ -154,12 +155,13 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const h of hides)if(h.k==='bush'&&vis(h.x,h.y))drawHide(h);
  for(const c of cars)if(vis(c.x,c.y))drawCar(c);
  for(const b of vb)if(b.xp)drawXp(b);
- drawSignals(visR);
- for(const l of lamps)if(vis(l.x,l.y)){ctx.strokeStyle='#26262b';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.x,l.y-LH);ctx.lineTo(l.hx,l.hy-LH);ctx.stroke();ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(l.x,l.y,3,0,7);ctx.fill();ctx.fillStyle='#fff1c4';ctx.beginPath();ctx.ellipse(l.hx,l.hy-LH,3.4,2.4,Math.atan2(l.hy-l.y,l.hx-l.x),0,7);ctx.fill()}
  vb.sort((a,b)=>(a.y+a.h)-(b.y+b.h)||a.h3-b.h3);
  for(const b of vb)if(!b.xp)drawBld(b,cx,cy);
  for(const bl of blocks)if(bl.can&&visR(bl.can.x-60,bl.can.y-60,bl.can.w+120,bl.can.h+120))drawCanopy(bl,cx,cy);
  for(const s of[...spots,...thrifts])if(vis(s.x,s.y))drawAwning(s);
+ // poles go on top of roofs: they stand on the sidewalk and must never vanish under a tilted building
+ drawSignals(visR);
+ for(const l of lamps)if(vis(l.x,l.y)){ctx.strokeStyle='#26262b';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.x,l.y-LH);ctx.lineTo(l.hx,l.hy-LH);ctx.stroke();ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(l.x,l.y,3,0,7);ctx.fill();ctx.fillStyle='#fff1c4';ctx.beginPath();ctx.ellipse(l.hx,l.hy-LH,3.4,2.4,Math.atan2(l.hy-l.y,l.hx-l.x),0,7);ctx.fill()}
  ctx.textAlign='center';ctx.textBaseline='middle';
  for(const s of spots){if(!vis(s.x,s.y))continue;const ok=s.cd<=0,cl=ok?(s.b.bank?'#ffd23a':'#7dff8a'):'#888';
   ctx.strokeStyle=cl;ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*20;ctx.beginPath();ctx.arc(s.x,s.y,20,0,7);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
@@ -251,6 +253,7 @@ function drawDale(x,y,a,moving,wob,run){const F=P.fit>=0?FITS[P.fit]:['Work jack
  ctx.fillStyle='#e8b48a';ctx.beginPath();ctx.arc(1.2,0,4.2,0,7);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2.4;ctx.stroke();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=.8;ctx.stroke();
  if(cap){ctx.fillStyle=cap;ctx.beginPath();ctx.arc(.6,0,4.3,0,7);ctx.fill();ctx.fillStyle=shade(cap.length===7?cap:'#888888',-.3);ctx.fillRect(-5.8,-2.7,3,5.4);ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(-.4,-1.4,1.6,0,7);ctx.fill()}
  else{ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(.4,0,4.2,Math.PI*.55,Math.PI*1.45);ctx.fill()}
+ if(P.phones){ctx.strokeStyle='#1c1c22';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(1,-4.4);ctx.quadraticCurveTo(-1.6,0,1,4.4);ctx.stroke();ctx.fillStyle='#ff6a1a';ctx.fillRect(-.4,-5.4,2.6,2);ctx.fillRect(-.4,3.4,2.6,2)}
  ctx.fillStyle='#0c0c0f';ctx.fillRect(3.8,-3.1,1.9,6.2);ctx.fillStyle='rgba(140,200,255,.75)';ctx.fillRect(4.5,-2.5,.8,1.6);
  ctx.restore()}
 function drawCorpse(d){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.a);ctx.fillStyle='#18181c';ctx.fillRect(-12,-5,8,2.6);ctx.fillRect(-12,2.4,8,2.6);
@@ -467,3 +470,12 @@ function walkJoints(bl){const{x,y,w,h}=bl,S=SW,c=ctx;
  for(let k=0;k<=ny;k++){const yy=y+S+k*gy;c.moveTo(x+2.5,yy);c.lineTo(x+S,yy);c.moveTo(x+w-S,yy);c.lineTo(x+w-2.5,yy)}
  c.moveTo(x+2.5,y+2.5);c.lineTo(x+S,y+S);c.moveTo(x+w-2.5,y+2.5);c.lineTo(x+w-S,y+S);c.moveTo(x+2.5,y+h-2.5);c.lineTo(x+S,y+h-S);c.moveTo(x+w-2.5,y+h-2.5);c.lineTo(x+w-S,y+h-S);
  c.stroke();c.strokeStyle='rgba(45,40,34,.2)';c.strokeRect(x+S,y+S,w-2*S,h-2*S)}
+
+// Street trees on pavement get a proper pit: a square of soil with a cast-iron grate and a raised concrete lip
+function pitFor(bl,tr){if(tr.pit!==undefined)return tr.pit;const ring=tr.x-bl.x<SW+6||bl.x+bl.w-tr.x<SW+6||tr.y-bl.y<SW+6||bl.y+bl.h-tr.y<SW+6;
+ return tr.pit=!(bl.park||bl.type==='shore')&&(ring||inDiag(tr.x,tr.y,SW+4)||!['res','field'].includes(bl.type))}
+function treePits(visR){for(const bl of blocks){if(!bl.trees.length||!visR(bl.x-30,bl.y-30,bl.w+60,bl.h+60))continue;
+ for(const tr of bl.trees){if(!pitFor(bl,tr))continue;const r=Math.max(7,Math.min(10,tr.r*.62)),x=tr.x-r,y=tr.y-r,d=r*2;
+  ctx.fillStyle='#bdb7aa';ctx.fillRect(x-1.5,y-1.5,d+3,d+3);ctx.fillStyle='#3a2c20';ctx.fillRect(x,y,d,d);
+  ctx.strokeStyle='rgba(28,28,30,.85)';ctx.lineWidth=1;ctx.beginPath();for(let k=1;k<4;k++){ctx.moveTo(x+d*k/4,y);ctx.lineTo(x+d*k/4,y+d);ctx.moveTo(x,y+d*k/4);ctx.lineTo(x+d,y+d*k/4)}ctx.stroke();
+  ctx.strokeStyle='#2b2b2e';ctx.lineWidth=1.3;ctx.strokeRect(x+.6,y+.6,d-1.2,d-1.2);ctx.fillStyle='#4a3424';ctx.beginPath();ctx.arc(tr.x,tr.y,2.6,0,7);ctx.fill()}}}

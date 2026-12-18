@@ -6,10 +6,10 @@ const skey=n=>'ld_slot_'+n;
 // Each entry upgrades a save from that version to the next one, so old saves keep working after updates
 const MIGRATE={3:d=>Object.assign({},d,{ver:4,playT:0,at:0}),4:d=>Object.assign({},d,{ver:5,col:[],scan:0})};
 function migrate(d){if(!d||typeof d!=='object')return null;let g=0;while(d.ver!==SAVE_VER&&MIGRATE[d.ver]&&g++<20)d=MIGRATE[d.ver](d);return d.ver===SAVE_VER?d:null}
-function saveData(){return{ver:SAVE_VER,at:Date.now(),playT:Math.round(playT),cash,kills,copKills,won,mi:M.i,owned:P.owned,fit:P.fit,inv:P.inv,wpn:P.wpn,ammo:P.ammo,thr:P.thr,hp:Math.round(P.hp),ar:Math.round(P.ar),col:[...PFOUND],scan:P.scan?1:0}}
+function saveData(){return{ver:SAVE_VER,at:Date.now(),playT:Math.round(playT),cash,kills,copKills,won,mi:M.i,owned:P.owned,fit:P.fit,inv:P.inv,wpn:P.wpn,ammo:P.ammo,thr:P.thr,hp:Math.round(P.hp),ar:Math.round(P.ar),col:[...PFOUND],scan:P.scan?1:0,phones:P.phones?1:0}}
 function save(){try{localStorage.setItem(skey(slot),JSON.stringify(saveData()));localStorage.setItem('ld_slot',String(slot))}catch(e){}}
 function loadSave(d){d=migrate(d);if(!d)return false;cash=d.cash|0;kills=d.kills|0;copKills=d.copKills|0;won=!!d.won;M.i=d.mi|0;playT=d.playT||0;P.owned=Array.isArray(d.owned)?d.owned:[];P.fit=typeof d.fit==='number'?d.fit:-1;P.inv=d.inv||{};
- if(Array.isArray(d.wpn)&&d.wpn.length)P.wpn=d.wpn;P.ammo=Object.assign({pistol:0,smg:0,shotgun:0,rocket:0},d.ammo||{});P.thr=Object.assign({grenade:0,molotov:0},d.thr||{});P.wi=Math.min(P.wi,P.wpn.length-1);if(d.hp)P.hp=d.hp;P.ar=d.ar|0;PFOUND=new Set(Array.isArray(d.col)?d.col.filter(i=>i>=0&&i<PARCELS.length):[]);P.scan=d.scan?1:0;lastH='';return true}
+ if(Array.isArray(d.wpn)&&d.wpn.length)P.wpn=d.wpn;P.ammo=Object.assign({pistol:0,smg:0,shotgun:0,rocket:0},d.ammo||{});P.thr=Object.assign({grenade:0,molotov:0},d.thr||{});P.wi=Math.min(P.wi,P.wpn.length-1);if(d.hp)P.hp=d.hp;P.ar=d.ar|0;PFOUND=new Set(Array.isArray(d.col)?d.col.filter(i=>i>=0&&i<PARCELS.length):[]);P.scan=d.scan?1:0;P.phones=!!d.phones;lastH='';return true}
 function readSlot(n){try{return migrate(JSON.parse(localStorage.getItem(skey(n))||'null'))}catch(e){return null}}
 function readSave(){return readSlot(slot)}
 function wipeSlot(n){try{localStorage.removeItem(skey(n))}catch(e){}}

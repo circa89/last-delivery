@@ -33,12 +33,16 @@ function mkRoom(s){const kind=RKIND[s.menu]||'shop',R=srand((s.b&&s.b.seed)||7),
   const cs=[];for(let i=0;i<3;i++){cs.push({x:22,y:100+i*58,w:28,h:44,v:1});cs.push({x:W-50,y:100+i*58,w:28,h:44,v:1})}cs.push({x:W/2-110,y:150,w:90,h:30},{x:W/2+20,y:150,w:90,h:30});
   for(const c of cs)add(rm.cases,Object.assign(c,{hp:3,broken:0,loot:Math.round(rr(700,1600)/10)*10,items:Array.from({length:c.v?5:6},()=>[R(),R(),pk(['#ffd23a','#f2f2f2','#5cc8ff','#e05a47','#4bd18a','#ffd23a'])])}))}
  if(kind==='bank'){rm.people.push(mkPed(60,H-70,{a:-Math.PI/2,guard:1,hp:70,col:'#2b2f3a',cap:'#1b1d24',beh:'idle'}),mkPed(W-60,H-70,{a:-Math.PI/2,guard:1,hp:70,col:'#2b2f3a',cap:'#1b1d24',beh:'idle'}));
-  for(const y of[130,190])rm.ropes=(rm.ropes||[]).concat([{x:W/2-90,y,w:180}]);
+  // a real switchback queue: stanchions and ropes you can't walk through, one lane in from the left, a turn on the right, out to the tellers on the left
+  const x0=W/2-100,x1=W/2+100;rm.ropes=[[x0+44,120,x1,120],[x0,160,x1-44,160],[x0,200,x1,200],[x1,120,x1,200],[x0,120,x0,160]];
+  for(const[a,b,c,d]of rm.ropes)rm.solids.push({x:Math.min(a,c)-2,y:Math.min(b,d)-2,w:Math.abs(c-a)+4,h:Math.abs(d-b)+4,rope:1});
+  rm.qx=[x0,x1];rm.queue=[[171,100,-Math.PI/2],[299,100,-Math.PI/2],[x0+20,130,-Math.PI/2],[x0+58,140,Math.PI],[x0+100,140,Math.PI],[x1-22,140,Math.PI],[x1-22,180,-Math.PI/2],[x1-70,180,0],[x1-118,180,0]];rm.qT=rr(3,6);
+  const nq=3+Math.floor(R()*5);for(let i=0;i<nq;i++){const[q,w,a]=rm.queue[i];rm.people.push(mkPed(q,w,{cust:1,beh:'idle',a,line:1,qi:i,path:[]}))}
   for(const p of[[24,H-40],[W-24,H-40],[24,110],[W-24,110]])rm.tables.push({x:p[0],y:p[1],r:13,plant:1})}
  if(kind==='diner'){for(let y=124;y<H-70;y+=70)for(const x of[W*.2,W*.5,W*.8]){const tb={x,y,r:17};rm.tables.push(tb);rm.solids.push({x:x-14,y:y-14,w:28,h:28})}}
  if(kind==='thrift'){for(let i=0;i<4;i++)add(rm.racks,{x:40+i*72,y:120,w:14,h:H-200,c:Array.from({length:9},()=>pk(['#c4302b','#2a64c4','#2fa37a','#e8d36a','#3a3f4a','#d49bff','#f2f2f2','#8a5a3a']))});rm.booth={x:W-80,y:110,w:56,h:60};rm.solids.push({x:W-80,y:110,w:56,h:6},{x:W-80,y:110,w:6,h:60},{x:W-30,y:110,w:6,h:60})}
  // a few customers wandering
- const nc=kind==='bank'?3:kind==='jewel'?2:kind==='diner'?3:Math.floor(rr(1,3.99));
+ const nc=kind==='bank'?0:kind==='jewel'?2:kind==='diner'?3:Math.floor(rr(1,3.99));
  for(let i=0;i<nc;i++){const q=freeSpot(rm,rr);if(q)rm.people.push(mkPed(q.x,q.y,{cust:1,beh:'walk',tx:q.x,ty:q.y,tw:rr(0,3)}))}
  return rm}
 function blockedR(rm,x,y,r){if(x<20+r||y<20+r||x>rm.W-20-r||y>rm.H-20-r)return 1;for(const b of rm.solids)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)return 1;return 0}
@@ -111,8 +115,10 @@ function stepRoom(dt,k,dtR,kR){const rm=room;
     p.cd=(p.cd||1)-dt;if(p.cd<=0&&d<420){p.cd=rnd(.9,1.4);const hit=Math.random()<(P.moving?.42:.62)-(d>250?.15:0);const ex=hit?P.x:P.x+rnd(-30,30),ey=hit?P.y:P.y+rnd(-30,30);rm.shots.push({x0:p.x+Math.cos(p.a)*12,y0:p.y+Math.sin(p.a)*12,x1:ex,y1:ey,l:.08,e:1});snd('pistol',p.x,p.y);
      if(hit){hurt(p.cop?9:8);rburst(P.x,P.y,4,'#c0151f',2,.4,2)}}}}
   else if(p.clerk){p.hands=armed||rm.alarm?1:0;p.a=Math.atan2(P.y-p.y,P.x-p.x)}
+  else if(p.line&&!p.panic&&!(rm.alarm||armed&&hyp(p.x-P.x,p.y-P.y)<90)){lineStep(rm,p,dt,k)}
   else if(p.cust){if(rm.alarm||armed&&hyp(p.x-P.x,p.y-P.y)<90){if(!p.panic){p.panic=1;p.say=pick(['Whoa, whoa!','Don\'t shoot!','I didn\'t see anything!']);p.sayT=1.8}p.moving=0;p.cower=1}
    else{p.tw-=dt;if(p.tw<=0){const q=freeSpot(rm,()=>Math.random());if(q){p.tx=q.x;p.ty=q.y}p.tw=rnd(2,5)}const dx=p.tx-p.x,dy=p.ty-p.y,d=hyp(dx,dy);if(d>3){p.x+=dx/d*.7*k;p.y+=dy/d*.7*k;p.a=Math.atan2(dy,dx);p.moving=1;p.wob+=dt*7}else p.moving=0;roomSolid(rm,p,8)}}}
+ if(rm.queue&&!rm.alarm)queueTick(rm,dt);
  // alarm clock: when it runs out the police come through the door
  if(rm.alarm){rm.alarmT+=dt;const left=Math.max(0,Math.ceil(rm.limit-rm.alarmT));const el=$('street');el.classList.add('alarm');el.textContent=left>0?'ALARM · cops in '+left+'s':'COPS ARE HERE';
   if(rm.alarmT>rm.limit&&!rm.storm){rm.storm=1;radio('Dispatch: units entering '+rm.s.n+'.');for(const s of[-1,1])rm.people.push(mkCop(rm.W/2+s*20,rm.H-30,{hostile:1,alert:1,cd:1.2,say:s>0?'Police! Drop it!':null,sayT:2}))}
@@ -141,7 +147,10 @@ function drawRoom(dt){const rm=room,[,,wallC]=RSTYLE[rm.kind];
  if(rm.booth){const b=rm.booth;ctx.fillStyle='#5a3a6a';ctx.fillRect(b.x,b.y,b.w,6);ctx.fillRect(b.x,b.y,6,b.h);ctx.fillRect(b.x+b.w-6,b.y,6,b.h);ctx.fillStyle='rgba(122,75,176,.55)';for(let x=b.x+6;x<b.x+b.w-6;x+=7)ctx.fillRect(x,b.y+b.h-4,5,6)}
  for(const tb of rm.tables){if(tb.plant){ctx.fillStyle='#6b4a2a';ctx.beginPath();ctx.arc(tb.x,tb.y,9,0,7);ctx.fill();ctx.fillStyle='#2e7a4a';for(let i=0;i<6;i++){const a=i*1.05;ctx.beginPath();ctx.ellipse(tb.x+Math.cos(a)*7,tb.y+Math.sin(a)*7,7,3.5,a,0,7);ctx.fill()}continue}
   ctx.fillStyle='#8a2a2a';for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){ctx.beginPath();ctx.arc(tb.x+Math.cos(a)*24,tb.y+Math.sin(a)*24,7,0,7);ctx.fill()}ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(tb.x+3,tb.y+4,tb.r,0,7);ctx.fill();ctx.fillStyle='#f2f2f2';ctx.beginPath();ctx.arc(tb.x,tb.y,tb.r,0,7);ctx.fill();ctx.strokeStyle='#bbb';ctx.lineWidth=1.5;ctx.stroke()}
- if(rm.ropes)for(const r of rm.ropes){ctx.strokeStyle='#8a1a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.quadraticCurveTo(r.x+r.w/2,r.y+8,r.x+r.w,r.y);ctx.stroke();ctx.fillStyle='#d4b04a';for(const x of[r.x,r.x+r.w]){ctx.beginPath();ctx.arc(x,r.y,4,0,7);ctx.fill()}}
+ if(rm.ropes){ctx.fillStyle='rgba(0,0,0,.25)';for(const[a,b,c,d]of rm.ropes){ctx.fillRect(Math.min(a,c)+2,Math.min(b,d)+3,Math.abs(c-a)||2,Math.abs(d-b)||2)}
+  for(const[a,b,c,d]of rm.ropes){const L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L/40));
+   for(let k=0;k<n;k++){const ax=a+(c-a)*k/n,ay=b+(d-b)*k/n,bx=a+(c-a)*(k+1)/n,by=b+(d-b)*(k+1)/n;ctx.strokeStyle='#8a1a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2+(b===d?0:3),(ay+by)/2+(b===d?5:0),bx,by);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.stroke()}
+   for(let k=0;k<=n;k++){const x=a+(c-a)*k/n,y=b+(d-b)*k/n;ctx.fillStyle='#6d5a24';ctx.beginPath();ctx.arc(x+1,y+1.5,5,0,7);ctx.fill();ctx.fillStyle='#d4b04a';ctx.beginPath();ctx.arc(x,y,3.6,0,7);ctx.fill();ctx.fillStyle='#fff3c0';ctx.beginPath();ctx.arc(x-1,y-1,1.2,0,7);ctx.fill()}}}
  if(rm.vault){const v=rm.vault;ctx.fillStyle='#4a4f58';ctx.fillRect(v.x-28,v.y-20,60,46);ctx.fillStyle='#9aa0a8';ctx.beginPath();ctx.arc(v.x,v.y,v.r,0,7);ctx.fill();ctx.strokeStyle='#5a5f68';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#3a3f48';ctx.lineWidth=2.5;for(let i=0;i<6;i++){const a=i*1.047+(P.rob&&rm.kind==='bank'?t*2:0);ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(v.x+Math.cos(a)*14,v.y+Math.sin(a)*14);ctx.stroke()}}
  // display cases
  for(const c of rm.cases){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(c.x+3,c.y+4,c.w,c.h);ctx.fillStyle=rm.kind==='jewel'?'#c9a24a':'#6b6f78';ctx.fillRect(c.x,c.y,c.w,c.h);ctx.fillStyle='#1b1820';ctx.fillRect(c.x+3,c.y+3,c.w-6,c.h-6);
@@ -180,3 +189,15 @@ function updParcels(){const px=P.car?P.car.x:P.x,py=P.car?P.car.y:P.y,r=P.car?30
    else if(n%10===0){v+=1000;toast('Lost parcel '+n+' of '+PARCELS.length+' · bonus +$1,150')}else toast('Lost parcel '+n+' of '+PARCELS.length+' · +$150');addCash(v);burst(q.x,q.y,14,'#ffd23a',2.4,.6,2.4);vib(20);save()}}}
 function drawParcel(q){const g=Math.sin(t*2.2+q.i)>.93;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(q.x-6,q.y-3,14,11);ctx.fillStyle='#b07a44';ctx.fillRect(q.x-7,q.y-6,14,11);ctx.fillStyle='#8a5a2e';ctx.fillRect(q.x-7,q.y+2,14,3);ctx.fillStyle='#e8d6a8';ctx.fillRect(q.x-1.2,q.y-6,2.4,11);ctx.fillStyle='#ff6a1a';ctx.fillRect(q.x+2,q.y-4,4,3);
  if(g){ctx.fillStyle='rgba(255,240,200,.95)';ctx.fillRect(q.x-.6,q.y-14,1.2,10);ctx.fillRect(q.x-5,q.y-9.6,10,1.2)}}
+
+// ---------- the bank line: people wait, a teller frees up, everyone shuffles forward, the done customer walks out
+function lineStep(rm,p,dt,k){if(!p.path.length){const q=rm.queue[p.qi];if(!q){p.moving=0;return}if(hyp(q[0]-p.x,q[1]-p.y)>2)p.path.push([q[0],q[1]]);else{p.moving=0;p.a+=ad(p.a,q[2])*.1;return}}
+ const[tx,ty]=p.path[0],dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);if(d<2.5){p.path.shift();if(!p.path.length&&p.out){p.gone=1;p.dead=1;p.x=-999}return}
+ const sp=Math.min(d,.75*k);p.x+=dx/d*sp;p.y+=dy/d*sp;p.a=Math.atan2(dy,dx);p.moving=1;p.wob+=dt*7}
+function queueTick(rm,dt){if(rm.people.some(p=>p.gone))rm.people=rm.people.filter(p=>!p.gone);const L=rm.people.filter(p=>p.line&&!p.dead&&!p.panic&&!p.out),busy=new Set(L.map(p=>p.qi)),[x0,x1]=rm.qx,W=rm.W,H=rm.H;
+ rm.qT-=dt;if(rm.qT<=0){rm.qT=rnd(6,11);const done=L.filter(p=>p.qi<2&&!p.path.length);if(done.length){const p=pick(done);p.out=1;busy.delete(p.qi);p.qi=-1;const sx=p.x<W/2?x0-28:x1+28;p.path=[[sx,104],[sx,240],[W/2,H-14]];
+}}
+ rm.aT=(rm.aT===undefined?rnd(4,8):rm.aT)-dt;if(rm.aT<=0){rm.aT=rnd(6,12);if(L.length<6){const n=mkPed(W/2,H-16,{cust:1,beh:'idle',a:-Math.PI/2,line:1,qi:99,path:[[x0-26,232],[x0-26,180]]});n.walkIn=1;rm.people.push(n)}}
+ // fill gaps from the front: tellers first, then each slot pulls in the person behind it
+ for(let s=0;s<rm.queue.length;s++){if(busy.has(s))continue;const nxt=L.filter(p=>p.qi>s&&!(p.qi<2)).sort((a,b)=>a.qi-b.qi)[0];if(!nxt||nxt.path.length)continue;if(nxt.qi!==99){const q=rm.queue[nxt.qi];if(hyp(q[0]-nxt.x,q[1]-nxt.y)>4)continue}if(nxt.qi!==99&&nxt.qi!==s+1&&!(s<2&&nxt.qi===2))continue;
+  if(s<2&&nxt.qi!==2)continue;busy.delete(nxt.qi);if(nxt.qi===99){const last=Math.max(1,...L.filter(p=>p.qi<99).map(p=>p.qi));if(last+1>=rm.queue.length)continue;nxt.qi=last+1;for(let q=rm.queue.length-1;q>nxt.qi;q--)nxt.path.push([rm.queue[q][0],rm.queue[q][1]])}else{if(s<2)nxt.path=[[171,108]];nxt.qi=s}busy.add(nxt.qi)}}
