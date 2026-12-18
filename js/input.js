@@ -9,10 +9,10 @@ const fb=$('fire');
 fb.addEventListener('pointerdown',e=>{e.preventDefault();inp.fire=1;try{fb.setPointerCapture(e.pointerId)}catch(_){}});
 fb.addEventListener('pointerup',()=>inp.fire=0);fb.addEventListener('pointercancel',()=>inp.fire=0);
 $('car').addEventListener('pointerdown',e=>{e.preventDefault();toggleCar()});
-$('swap').addEventListener('pointerdown',e=>{e.preventDefault();swap(true)});
+
 $('act').addEventListener('click',()=>doAct());
-{let hold=null,cyc=0;const tb2=$('thr');tb2.addEventListener('pointerdown',e=>{e.preventDefault();cyc=0;hold=setTimeout(()=>{cyc=1;cycleThrow()},450)});tb2.addEventListener('pointerup',()=>{clearTimeout(hold);if(!cyc)throwIt()});tb2.addEventListener('pointercancel',()=>clearTimeout(hold))}$('bagB').addEventListener('click',()=>openBag());$('phoneB').addEventListener('click',()=>openPhone());$('menuB').addEventListener('click',()=>openPause());
-addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR')doAct();if(e.code==='KeyB')openBag();if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
+$('phoneB').addEventListener('click',()=>openPhone());$('menuB').addEventListener('click',()=>openPause());
+addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyQ')swap(true);if(e.code==='KeyG')throwIt();if(e.code==='KeyT')cycleThrow();if(e.code==='KeyR')doAct();if(e.code==='KeyB')openBag();if(e.code==='KeyM'){if(MAPV.open)closeMap();else openMap()}if(e.code==='KeyP')openPhone();if(e.code==='Escape'){if(MAPV.open)closeMap();else if(mode==='menu')closePanel();else openPause()}if(mode==='cut'&&(e.code==='Space'||e.code==='Enter'))tapScene();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;inp.fire=0;joy=null});
 function readInput(){let x=0,y=0;
@@ -35,13 +35,17 @@ function pollPad(dt){let g=null,ps=[];
  let lx=g.axes[0]||0,ly=g.axes[1]||0;if(std&&Math.abs(lx)<.2&&Math.abs(ly)<.2){lx=(b(15)?1:0)-(b(14)?1:0);ly=(b(13)?1:0)-(b(12)?1:0)}
  GP.lx=lx;GP.ly=ly;const trig=b(7)||(!std&&((g.axes[5]||-1)>.3));GP.fire=mode==='play'&&trig;
  GP.live=g.buttons.map((_,i)=>b(i)?i:-1).filter(i=>i>=0).join(' ')+(Math.hypot(lx,ly)>.3?' stick':'');
+ if(MAPV.open){const z=MAPV.z;if(MAPV.kind==='city'){MAPV.cx+=lx*dt*520/z;MAPV.cy+=ly*dt*520/z}if(b(7))MAPV.z*=1+dt*1.6;if(b(6))MAPV.z/=1+dt*1.6;mapClamp();if(pr(0)){const r=$('mapc').getBoundingClientRect();mapTap(r.width/2,r.height/2)}if(pr(2))setMapKind(MAPV.kind==='city'?'region':'city');if(pr(1)||pr(11)||pr(10)||pr(9))closeMap();GP.prev=g.buttons.map((_,i)=>b(i));return}
  const list=padBtns();
  if(list.length){const up=b(12)||b(14)||ly<-.6||lx<-.6,dn=b(13)||b(15)||ly>.6||lx>.6;GP.nav-=dt;if((up||dn)&&GP.nav<=0){GP.nav=.22;GP.fi=clamp((GP.fi<0?-1:GP.fi)+(dn?1:-1),0,list.length-1);list[GP.fi].focus()}else if(!up&&!dn)GP.nav=0;
   if(GP.fi>=list.length)GP.fi=list.length-1;if(pr(0)){const t2=GP.fi>=0?list[GP.fi]:list[0];if(t2){unlock&&unlock();t2.click();GP.fi=-1}}
   if(pr(1)&&!$('panel').hidden)closePanel();if(pr(9)&&!$('panel').hidden&&$('panel').dataset.kind==='pause')closePanel()}
  else{GP.fi=-1;
   if(mode==='cut'){if(pr(0))tapScene();if(pr(9)&&scene)$('skip').click()}
-  else if(mode==='play'){if(pr(0))doAct();if(pr(2))toggleCar();if(pr(3))swap(true);if(pr(4))openBag();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause()}}
+  else if(mode==='play'){if(pr(0))doAct();if(pr(2))toggleCar();if(pr(6))throwIt();if(pr(5))cycleThrow();if(pr(8))openPhone();if(pr(9))openPause();if(pr(11)||pr(10))openMap();
+   // hold Y for the weapon wheel, hold LB for quick items; a quick tap swaps weapons / opens the bag
+   for(const[bi,kind,tap]of[[3,'w',()=>swap(true)],[4,'i',()=>openBag()]]){const key='h'+bi;if(b(bi)){GP[key]=(GP[key]||0)+dt;if(GP[key]>.25&&!WH.open&&!GP[key+'o']){GP[key+'o']=1;openWheel(kind,0,0)}if(WH.open&&WH.kind===kind)wheelAim(lx*100,ly*100)}
+    else if(GP[key]){if(WH.open&&WH.kind===kind)closeWheel(true);else if(!GP[key+'o'])tap();GP[key]=0;GP[key+'o']=0}}}}
  GP.prev=g.buttons.map((_,i)=>b(i))}
 addEventListener('pointerdown',e=>{try{window.focus()}catch(_){}if(e.pointerType==='touch'||e.pointerType==='mouse')document.body.classList.remove('gpad')},true);
 addEventListener('gamepadconnected',()=>toast('Controller connected'));

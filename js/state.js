@@ -25,7 +25,7 @@ function walkPt(minD,maxD){for(let n=0;n<30;n++){const bl=pick(blocks),s=Math.fl
   if(bl.park||bl.type==='plaza'){x=bl.x+rnd(10,w-10);y=bl.y+rnd(10,h-10)}else if(s===0){x=bl.x+al;y=bl.y+of}else if(s===1){x=bl.x+al;y=bl.y+h-of}else if(s===2){x=bl.x+of;y=bl.y+al}else{x=bl.x+w-of;y=bl.y+al}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD&&!inB(x,y))return{x,y}}return null}
 
-function reset(full){room=null;document.body.classList.remove('inroom');
+function reset(full){room=null;if(typeof P!=='undefined'&&P)P.wp=null;document.body.classList.remove('inroom');
  const vy=RY[4]+RWY[4]/2+laneOff(0),vx=RX[5]+RWX[5]+90,old=P;
  P={x:vx,y:vy+34,a:-Math.PI/2,hp:100,ar:0,car:null,wpn:['fists','pistol'],wi:1,ammo:{pistol:full?48:24,smg:0,shotgun:0,rocket:0},thr:{grenade:full?2:0,molotov:full?1:0},tk:'grenade',tcd:0,cd:0,hid:0,still:0,robT:0,hurtT:0,wob:0,moving:0,eff:{},
   fit:!full&&old?old.fit:-1,owned:!full&&old?old.owned:[],inv:!full&&old?old.inv:{},lastShot:-99,unseenT:99};

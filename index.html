@@ -29,6 +29,17 @@ button{font:15px Bungee,Impact,sans-serif;cursor:pointer}
 body.inroom #car,body.inroom #thr{display:none!important}
 .iostip{background:#ffffff12;border:1px solid #ffffff26;border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.4}.iostip b{color:var(--org)}.iostip a{color:#7fd1ff;font-weight:700}.iostip .x{float:right;background:none;border:0;color:#fff9;font-size:18px;line-height:1;padding:0 0 4px 8px}
 body.titled #hud{visibility:hidden}
+#mm{pointer-events:auto;cursor:pointer}#street{pointer-events:auto}
+#wheel{position:fixed;inset:0;z-index:25;background:radial-gradient(circle,#0000 0,#000a 70%);display:grid;place-items:center;touch-action:none}
+.wwrap{position:relative;width:280px;height:280px}#wring{position:absolute;inset:0}
+.wi{position:absolute;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;background:#1b1820ee;border:2px solid #ffffff30;display:grid;place-content:center;justify-items:center;color:#fff;text-align:center;transition:transform .08s,border-color .08s;padding:4px}
+.wi b{font:600 11px/1.1 Rubik,system-ui,sans-serif}.wi i{font-style:normal;font-size:10px;opacity:.7}.wi svg{width:24px;height:24px}.wi.on{border-color:var(--org);background:#3a2418ee;transform:scale(1.14)}.wi.dis{opacity:.4}
+#wmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;text-align:center;color:#fff;pointer-events:none}#wmid b{display:block;font:13px Bungee,Impact,sans-serif}#wmid span{font-size:12px;opacity:.75}
+#mapv{position:fixed;inset:0;z-index:30;background:#16151b}#mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.mtop{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);display:flex;gap:8px;align-items:center}
+.mtop b{flex:1;font:18px Bungee,Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000}.mtop button,.mzoom button{min-height:40px;padding:0 16px;border-radius:20px;border:2px solid #ffffff30;background:#1b1820e6;color:#fff;font:600 14px Rubik,system-ui,sans-serif}
+.mzoom{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 54px);display:grid;gap:8px}.mzoom button{width:44px;padding:0;font-size:22px}
+.mleg{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border-radius:14px;background:#16151bd9;padding:6px 12px!important;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:0 12px;color:#ddd;font-size:11px;pointer-events:none}.mleg i{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;color:#111;font:700 9px Rubik,sans-serif;font-style:normal;margin-right:3px;vertical-align:-3px}.mleg .mh{width:100%;text-align:center;opacity:.6}
 #street.alarm{color:#ff4b4b;animation:blink .5s steps(2) infinite}
 #mmw{flex:none;width:100px;display:grid;gap:4px}#street{font:9px/1.2 Bungee,Impact,sans-serif;letter-spacing:.3px;text-align:center;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000;min-height:11px}
 #stat{flex:1;display:grid;gap:5px;max-width:300px}
@@ -46,7 +57,7 @@ body.titled #hud{visibility:hidden}
 <div id="hud"><div id="mmw"><canvas id="mm" width="192" height="192"></canvas><div id="street"></div></div><div id="stat"><div id="cash">$0</div><div id="stars"></div><div class="bar" id="hp"><i></i></div><div class="bar" id="ar"><i></i></div><div id="wp"></div><div id="hid"></div><div id="effs"></div><div id="obj"></div></div></div>
 <div id="toast"></div>
 <div id="radio" hidden></div>
-<div id="tb"><button id="phoneB">Phone</button><button id="bagB">Bag</button><button id="menuB">Menu</button></div>
+<div id="tb"><button id="phoneB">Phone</button><button id="menuB">Menu</button></div>
 <button id="act" hidden></button>
 <div id="lb"><i></i><i></i><div id="lbtap"></div><button id="skip">Skip</button></div>
 <div id="cap" hidden></div>
@@ -109,17 +120,20 @@ body.cut #hud,body.cut #tb,body.cut #radio,body.cut #toast{display:none}
 .job{display:flex;gap:12px;align-items:center;margin:8px 0 12px}.job img{width:72px;height:72px;border-radius:12px}.job b{display:block}.job span{display:block;font-size:14px;opacity:.8}.job em{display:block;font-style:normal;color:var(--grn);font-weight:800;margin-top:4px}
 .pl h3{font:13px Bungee,Impact,sans-serif;color:var(--org);margin:18px 0 8px}.cts{display:flex;gap:14px}.cts div{text-align:center;font-size:12px}.cts img{display:block;width:56px;height:56px;border-radius:10px;margin-bottom:4px}
 #pad{position:fixed;left:0;bottom:0;width:58%;height:64%}
-#btns{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:178px;height:180px}
+#btns{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 16px);width:236px;height:188px}
 #btns button{position:absolute;border-radius:50%;border:3px solid #0007;color:#fff;touch-action:none;box-shadow:0 4px 0 #0008;text-shadow:0 1px 0 #0008}
 #btns button:active{transform:translateY(3px);box-shadow:0 1px 0 #0008}
 #fire{right:0;bottom:0;width:104px;height:104px;background:#e0313a;font-size:18px}
-#car{left:0;bottom:6px;width:68px;height:68px;background:var(--org)}
-#swap{right:20px;top:0;width:62px;height:62px;background:#3d3b4a;font-size:12px}
-#thr{left:6px;top:8px;width:58px;height:58px;background:#4a6b2e;font-size:10px;line-height:1.1;padding:0}#thr.molo{background:#a8401a}#thr.none{opacity:.45}
+#car{left:58px;bottom:6px;width:70px;height:70px;background:var(--org)}
+#wpn{right:18px;top:0;width:68px;height:68px;background:#3d3b4a;font-size:12px;line-height:1.05;padding:0;display:grid;place-content:center}#wpn b{font:11px Bungee,Impact,sans-serif;display:block}#wpn i{font-style:normal;font-size:12px;opacity:.85}
+#itm{left:0;top:58px;width:54px;height:54px;background:#2e2a38;padding:0;display:grid;place-content:center;justify-items:center}#itm svg{width:20px;height:20px}#itm i{font-style:normal;font-size:10px}
+#thr{left:74px;top:14px;width:58px;height:58px;background:#4a6b2e;font-size:10px;line-height:1.1;padding:0}#thr.molo{background:#a8401a}#thr.none{opacity:.45}
 body.gpad #pad,body.gpad #btns,body.gpad #tb{display:none!important}
 </style>
 <div id="pad"></div>
-<div id="btns"><button id="thr">Throw</button><button id="swap">Swap</button><button id="car">Car</button><button id="fire">Fire</button></div>
+<div id="btns"><button id="itm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#fff" stroke-width="2"/></svg><i>Bag</i></button><button id="thr">Throw</button><button id="wpn">Fists</button><button id="car">Car</button><button id="fire">Fire</button></div>
+<div id="wheel" hidden><div class="wwrap"><div id="wring"></div><div id="wmid"></div></div></div>
+<div id="mapv" hidden><canvas id="mapc"></canvas><div class="mtop"><b id="mtitle">Port Ashby</b><button id="mreg">Region</button><button id="mclose">Close</button></div><div class="mzoom"><button id="mzin" aria-label="Zoom in">+</button><button id="mzout" aria-label="Zoom out">−</button></div><div class="mleg"><span><i style="background:#7dff8a">$</i>Store</span><span><i style="background:#ffd23a">B</i>Bank</span><span><i style="background:#e8c46a">J</i>Jewelry</span><span><i style="background:#ff9a3a">G</i>Gas</span><span><i style="background:#d49bff">T</i>Thrift</span><span><i style="background:#9a6bd0">D</i>Dealer</span><span><i style="background:#ffd23a">!</i>Job</span><span class="mh">Tap the map to set a waypoint</span></div></div>
 
 <style>
 .ov{position:fixed;inset:0;overflow:auto;touch-action:pan-y;background:#15131acc;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
@@ -178,9 +192,12 @@ details.howto summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
    <li><b>Left thumb</b><span>Drag on the left to walk or steer. Energy drinks let you sprint</span></li>
    <li><b>Fire</b><span>Hold to shoot. It aims for you</span></li>
    <li><b>Car</b><span>Jack the nearest ride, or hop out</span></li>
+   <li><b>Weapon</b><span>Tap to switch guns. Hold it and the game slows down while you pick from a weapon wheel</span></li>
+   <li><b>Bag</b><span>Tap to open your bag. Hold it for a quick wheel of snacks, drinks and the rest</span></li>
+   <li><b>Map</b><span>Tap the minimap for the full map. Tap anywhere on it to set a waypoint with a GPS route</span></li>
    <li><b>Enter</b><span>Walk up to a store, thrift shop or dealer to buy, change clothes or rob the place</span></li>
    <li><b>Lay low</b><span>Hide in dumpsters, bushes and hedges. Witnesses call 911, so watch who sees you</span></li>
-  </ul><p class="small" id="padhint">Using an Xbox controller? Pair it in Bluetooth settings, then press any button on it.</p><p class="small">Keyboard: WASD · Space fire · E car · Q swap · R enter · B bag · P phone · Esc pause<br>Xbox controller: left stick or D-pad · RT fire · LT throw · RB switch throwable · A enter · X car · Y swap · LB bag · View phone · Menu pause</p></details>
+  </ul><p class="small" id="padhint">Using an Xbox controller? Pair it in Bluetooth settings, then press any button on it.</p><p class="small">Keyboard: WASD · Space fire · E car · Q swap · R enter · B bag · M map · P phone · Esc pause<br>Xbox controller: left stick or D-pad · RT fire · LT throw · RB switch throwable · A enter · X car · Y swap (hold for weapon wheel) · LB bag (hold for quick items) · View phone · click a stick for the map · Menu pause</p></details>
  </div>
  <div class="mug"><div class="tape"></div><img id="tport" alt="Portrait of Dale, a delivery driver in a backwards orange cap and sunglasses"><div class="plac"><b>Dale</b>Parcelpal driver #4471 · Route 9</div></div>
 </div></section>
@@ -200,6 +217,7 @@ details.howto summary{cursor:pointer;min-height:44px;display:flex;align-items:ce
 <script src="js/people.js"></script>
 <script src="js/world.js"></script>
 <script src="js/rooms.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/step.js"></script>
 <script src="js/story.js"></script>
 <script src="js/saves.js"></script>

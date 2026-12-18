@@ -1,7 +1,7 @@
 // Last Delivery: One frame of game logic
 // ---------- step
 function step(dtR,kR){readInput();const play=mode==='play';if(!play){inp.jx=inp.jy=0;inp.f=0}
- const ts=hs>0?.25:fx_on('slow')?.4:1;hs-=dtR;const dt=dtR*ts,k=kR*ts;
+ const ts=(hs>0?.25:fx_on('slow')?.4:1)*(WH.open?.12:1);hs-=dtR;const dt=dtR*ts,k=kR*ts;
  P.cd-=dtR;P.tcd-=dtR;P.hurtT-=dtR;tickEff(dtR);P.kx=(P.kx||0)*Math.pow(.75,kR);P.ky=(P.ky||0)*Math.pow(.75,kR);
  if(room){stepRoom(dt,k,dtR,kR);if(room&&play)updRob(dt);else robUI(null);if(play&&DIFF[di].regen&&t-(P.lastHurt||-99)>7&&P.hp<DIFF[di].cap)P.hp=Math.min(DIFF[di].cap,P.hp+DIFF[di].regen*dt);uiTick(dtR);hud();return}
  if(!P.car){const m=hyp(inp.jx,inp.jy);P.run=m>.92&&(fx_on('sprint')||fx_on('rush'));
@@ -11,7 +11,7 @@ function step(dtR,kR){readInput();const play=mode==='play';if(!play){inp.jx=inp.
  updCars(k,dt);if(P.car){P.x=P.car.x;P.y=P.car.y}
  updPeds(k,dt);if(mode==='dead')return;updBul(k,dt);updNades(dt);updFire(dt,k);updPolice(dt,k);updWorld(dt,k);
  for(const f of fx){f.x+=f.vx*k;f.y+=f.vy*k;const dr=Math.pow(.9,k);f.vx*=dr;f.vy*=dr;f.l-=dt;if(f.gr)f.s*=1+dt*1.6;if(f.ring)f.s+=dt*420}fx=fx.filter(f=>f.l>0);
- if(play){updItems(dt);updParcels();updRob(dt);updHide(dt);chatter(dt);updMission(dt)}else robUI(null);
+ if(play){updItems(dt);updParcels();updWaypoint(dtR);updRob(dt);updHide(dt);chatter(dt);updMission(dt)}else robUI(null);
  updAct();
  const calm=fx_on('calm')?2:1;
  if(play&&DIFF[di].regen&&t-(P.lastHurt||-99)>7&&P.hp<DIFF[di].cap)P.hp=Math.min(DIFF[di].cap,P.hp+DIFF[di].regen*dt);

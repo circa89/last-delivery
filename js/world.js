@@ -89,7 +89,7 @@ $('panel').addEventListener('click',e=>{if(e.target===$('panel')&&$('panel').cla
  if(b.dataset.b){const k=b.dataset.b,it=GOODS[k],pr=price(it);if(cash<pr)return;cash-=pr;chime();if(it.now)it.u();else P.inv[k]=(P.inv[k]||0)+1;lastH='';keepScroll(renderShop);const nb=document.querySelector('[data-b="'+k+'"]');if(nb){nb.classList.add('bump');nb.focus({preventScroll:true})}return}
  if(b.dataset.w!==undefined){const i=+b.dataset.w;if(i>=0&&!P.owned.includes(i)){const pr=Math.round(FITS[i][4]*(PERK()==='deal'?.8:1));if(cash<pr)return;cash-=pr;P.owned.push(i)}changeFit(i);keepScroll(renderShop);return}
  if(b.dataset.rob){const s=curShop;closePanel();P.rob=s;P.robT=0;if(room)alarmRoom('rob');crimeNow(s.menu==='bank'?2:1);radio(s.menu==='bank'?'Dispatch: silent alarm at '+s.n+'.':'Dispatch: 211 in progress at '+s.n+'.');return}
- if(b.dataset.use){const k=b.dataset.use,it=GOODS[k];if(!(P.inv[k]>0))return;if(it.u()===0)return;P.inv[k]--;chime();toast(it.n);lastH='';keepScroll(renderBag);const nb=document.querySelector('[data-use="'+k+'"]');if(nb){nb.classList.add('bump');nb.focus({preventScroll:true})}return}
+ if(b.dataset.use){const k=b.dataset.use;if(!useGood(k))return;keepScroll(renderBag);const nb=document.querySelector('[data-use="'+k+'"]');if(nb){nb.classList.add('bump');nb.focus({preventScroll:true})}return}
  if(b.dataset.tk){P.tk=b.dataset.tk;lastH='';keepScroll(renderBag);return}
  if(b.dataset.m!==undefined){startMission(+b.dataset.m);return}
  if(b.dataset.ab){missionFail('Job abandoned');closePanel();return}
@@ -101,6 +101,7 @@ $('panel').addEventListener('click',e=>{if(e.target===$('panel')&&$('panel').cla
  if(b.dataset.vib){vibOn=b.dataset.vib==='1';try{localStorage.setItem('ld_vib',vibOn?'1':'0')}catch(_){}if(vibOn)vib(30);renderPause();return}
  if(b.dataset.ng){if(b.dataset.ng==='1'){b.dataset.ng='2';b.textContent='Tap again to wipe Slot '+slot;return}wipeSlot(slot);closePanel();reset(true);M.i=0;M.active=null;startIntro();return}});
 function changeFit(i){if(P.fit===i)return;P.fit=i;const seen=P.seen;if(heat>0){if(seen){heat=Math.max(0,heat-6);toast('They saw you change!')}else{heat=heat>=20?10:0;for(const p of peds)if(p.cop)p.alert=0;P.lastSeen=null;toast('New look. Nobody recognizes you')}}else toast(i<0?'Back in the work jacket':'Wearing: '+FITS[i][0]);lastH=''}
+function useGood(k){const it=GOODS[k];if(!it||!(P.inv[k]>0))return false;if(it.u()===0)return false;P.inv[k]--;chime();toast(it.n);lastH='';return true}
 function openBag(){if(mode!=='play')return;mode='menu';inp.fire=0;joy=null;$('panel').dataset.kind='bag';$('panel').classList.add('sheet');renderBag();$('panel').hidden=false}
 function renderBag(){let h=sheetHead('Bag','Tap an item to use it.')+'<div class="pl">';let any=0;h+='<div class="grid">';
  for(const k in GOODS){const n=P.inv[k]||0;if(!n)continue;any=1;h+='<button class="tile" data-use="'+k+'">'+icon(k)+'<u>'+n+'</u><b>'+GOODS[k].n+'</b><span>'+(SHORT[k]||GOODS[k].d)+'</span><em>Use</em></button>'}
