@@ -3,7 +3,7 @@
 // Signals: every 3- and 4-way junction has one. Map corners and the canal bridges don't.
 // One cycle: east-west green, yellow, all red, then north-south green, yellow, all red. Avenues get a longer green.
 const YEL=1.8,ALLR=1;
-const hasSig=(kx,ky)=>kx>=0&&ky>=0&&kx<=N&&ky<=N&&ky!==KR&&!((kx===0||kx===N)&&(ky===0||ky===N));
+const hasSig=(kx,ky)=>kx>=0&&ky>=0&&kx<=N&&ky<=N&&legs(kx,ky)>=3;
 const SIG=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const gH=RWY[j]>=150?9:5.5,gV=RWX[i]>=150?9:5.5,C=gH+gV+2*(YEL+ALLR);SIG[i*(N+1)+j]={gH,gV,C,off:(i*3.1+j*1.7)%C}}
 const lightOf=(kx,ky,hor)=>{if(!hasSig(kx,ky))return'g';const S=SIG[kx*(N+1)+ky],p=(t+S.off)%S.C;
  if(hor)return p<S.gH?'g':p<S.gH+YEL?'y':'r';const v=p-(S.gH+YEL+ALLR);return v>=0&&v<S.gV?'g':v>=S.gV&&v<S.gV+YEL?'y':'r'};
@@ -35,7 +35,7 @@ function npcDrive(c,k){let want=c.panic>0?5.2:c.base;if(c.panic>0)c.panic-=k/60;
    // Which lane am I in? Outer lane may turn right, inner lane may turn left, both may go straight
    const myW=hor?RWY[ky]:RWX[kx],myC=hor?RY[ky]+myW/2:RX[kx]+myW/2,lat=Math.abs((hor?c.y:c.x)-myC),ln=nLanes(myW)>1&&lat>LW?1:0,outer=ln===nLanes(myW)-1,inner=ln===0;
    const xW=hor?RWX[kx]:RWY[ky],xn=nLanes(xW),R1={d2:rt,tg:-laneOff(xn-1)},L1={d2:[-rt[0],-rt[1]],tg:laneOff(0)};
-   const ok=dd=>{const nx=kx+dd[0],ny=ky+dd[1];return!(nx<0||ny<0||nx>N||ny>N||(dd[1]===0&&ky===KR))};
+   const ok=dd=>dd[0]?hLive(ky,dd[0]>0?kx:kx-1):vLive(kx,dd[1]>0?ky:ky-1);
    if(!ok(d)){const c2=[R1,L1].filter(o=>ok(o.d2));if(c2.length)ch=pick(c2);else c.gone=1}else if(outer&&r<.22&&ok(R1.d2))ch=R1;else if(inner&&r>.78&&ok(L1.d2))ch=L1;
    if(ch){ch.d=d;ch.cx=RX[kx]+RWX[kx]/2;ch.cy=RY[ky]+RWY[ky]/2;c.turn=ch}}}
  if(c.turn){const T=c.turn,along=(c.x-T.cx)*T.d[0]+(c.y-T.cy)*T.d[1];if(along>=T.tg){const pd=(c.x-T.cx)*T.d2[0]+(c.y-T.cy)*T.d2[1];c.x=T.cx+T.d[0]*T.tg+T.d2[0]*pd;c.y=T.cy+T.d[1]*T.tg+T.d2[1]*pd;c.a=Math.atan2(T.d2[1],T.d2[0]);c.turn=null;c.lt=undefined;c.pass=null}}

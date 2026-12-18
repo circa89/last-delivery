@@ -8,16 +8,22 @@ addEventListener('resize',resize);resize();
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const ad=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
-const N=10,SW=22,GOAL=100000,AW=34,LW=40,KR=6;
-// Road widths: 4-lane avenues are 160 wide, regular 2-lane streets 80, the canal 110. Every lane is 40 wide.
-const AVX=new Set([2,5,8]),AVY=new Set([3,8]);
-const RWX=Array.from({length:N+1},(_,q)=>AVX.has(q)?160:80),RWY=Array.from({length:N+1},(_,q)=>q===KR?110:AVY.has(q)?160:80);
+const N=10,SW=22,GOAL=100000,AW=34,LW=40,KR=6,RF=4;
+// Road widths: 4-lane avenues are 160 wide, regular 2-lane streets 80, the river 110. Every lane is 40 wide.
+// The Ashby River runs down the whole of street column RF (north and south branches) and east along row KR (main branch) into Lake Ashby.
+const AVX=new Set([2,6,9]),AVY=new Set([3,8]);
+const RWX=Array.from({length:N+1},(_,q)=>q===RF?110:AVX.has(q)?160:80),RWY=Array.from({length:N+1},(_,q)=>q===KR?110:AVY.has(q)?160:80);
 const nLanes=w=>w>=150?2:1,laneOff=l=>(l+.5)*LW;
-const VNAME=['Beach Dr','Gull St','Ashby Ave','Cooper St','Linden St','Grand Ave','Foundry St','Orchard St','Harbor Blvd','Quarry St','East End Rd'];
-const HNAME=['North Shore Rd','Pine St','Elm St','Kessler Ave','Union St','Mill St','Ashby Canal','Dock St','Market Blvd','Cedar St','Pier Rd'];
+const VNAME=['Western Ave','Gull St','Ashby Ave','Cooper St','Ashby River','Wells St','Grand Ave','Orchard St','Harbor St','Lakefront Dr','Lake Ashby'];
+const HNAME=['North Shore Rd','Pine St','Elm St','Kessler Ave','Union St','Mill St','Kinzie St','Dock St','Market Blvd','Cedar St','Pier Rd'];
+// Which street segments are real roads. segH(q,i): horizontal street q between junctions i and i+1. segV(q,j): vertical street q between junctions j and j+1.
+const segH=(q,i)=>i<0||i>N-1?'x':i===N-1?'lake':q===KR&&i>=RF?'water':q===KR&&i===RF-1?'park':null,segV=(q,j)=>j<0||j>N-1?'x':q===N?'lake':q===RF?'water':null;
+const hLive=(q,i)=>!segH(q,i),vLive=(q,j)=>!segV(q,j),legs=(i,j)=>(hLive(j,i-1)?1:0)+(hLive(j,i)?1:0)+(vLive(i,j-1)?1:0)+(vLive(i,j)?1:0);
+// Hand-planned districts, north row first. d downtown, c city, r houses, p park, f ball field, l parking, m mall, i industry, b construction, z plaza, g gas station, s lakefront
+const PLAN=['rrprcrcgps','rrrrccccds','mrrrcdcdcs','rrfrcddzds','rrrrddddcs','lrrbddddcs','giildzddcs','iilidddccs','igibrcccfs','iiirrrpcrs'];
 // Port Ashby is the same city every time you play (fixed seed), so collectibles and businesses stay put
 const CITY_SEED=1797;const _mrand=Math.random;{let a=CITY_SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}}
-const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*320/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*320-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs);const sx=RWX.reduce((p,q)=>p+q,0),sy=RWY.reduce((p,q)=>p+q,0);BHs[N-1]+=sx-sy}
+const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*320/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*320-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs);BWs[N-1]=Math.max(BWs[N-1],300)+300;const sx=RWX.reduce((p,q)=>p+q,0)+BWs.reduce((p,q)=>p+q,0),sy=RWY.reduce((p,q)=>p+q,0)+BHs.reduce((p,q)=>p+q,0);let df=sx-sy;for(let j=0;j<N;j++){const a=j<N-1?Math.round(df/N):sx-sy-Math.round(df/N)*(N-1);BHs[j]+=a}}
 const RX=[0],RY=[0];for(let i=0;i<N;i++){RX.push(RX[i]+RWX[i]+BWs[i]);RY.push(RY[i]+RWY[i]+BHs[i])}
 const WS=RX[N]+RWX[N];
 const CXL=new Int16Array(Math.ceil(WS/8)+2).fill(N),CYL=new Int16Array(Math.ceil(WS/8)+2).fill(N);
@@ -28,7 +34,7 @@ const onRoad=(x,y)=>{const kx=cxOf(x),ky=cyOf(y);return x-RX[kx]<RWX[kx]||y-RY[k
 
 // ---------- city
 const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hides=[],thrifts=[],dealers=[];
-const GAS=new Set();while(GAS.size<3){const i=1+Math.floor(Math.random()*(N-2)),j=1+Math.floor(Math.random()*(N-2));if(!(i===4&&j===4)&&!(i===4&&j===3))GAS.add(i+','+j)}
+const GAS=new Set();for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(PLAN[j][i]==='g')GAS.add(i+','+j);
 const ROOF=['#6b6f7a','#7d5a48','#4d6170','#747058','#5b4e66','#6a4545','#4a5f52','#857d73','#5c5f66'];
 const WALLS=['#b9a68f','#8f8a84','#a0624a','#6f7d8c','#c2b8a3','#7d6b5d','#94503c','#a7a49c'];
 const indQ=[Math.random()<.5,Math.random()<.5],canal=[],boats=[],piers=[];
@@ -52,9 +58,10 @@ function cityB(bl,inn,splits,minA,h0,h1){let ps=[inn];
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
  const x=RX[i]+RWX[i],y=RY[j]+RWY[j],w=BWs[i],h=BHs[j],d=hyp(i-(N-1)/2,j-(N-1)/2)/((N-1)/2*1.15),r=Math.random();
  const ind=(indQ[0]?i>=N-3:i<=2)&&(indQ[1]?j>=N-3:j<=2)&&r<.88;
- let type=GAS.has(i+','+j)?'gas':i===4&&j===4?'down':ind?(Math.random()<.22?'lot':Math.random()<.15?'build':'ind'):d<.36?(r<.1?'plaza':r<.17?'build':'down'):d>.7?(r<.1?'park':r<.15?'field':'res'):(r<.08?'park':r<.13?'lot':r<.19?'build':r<.25?'mall':r<.29?'field':'city');
- const bl={x,y,w,h,i,j,type,park:type==='park',trees:[],fences:[],stalls:[],islands:[]};blocks.push(bl);grid[i+','+j]=[];
- const inn={x:x+SW,y:y+SW,w:w-2*SW,h:h-2*SW};bl.inn=inn;
+ const ch=PLAN[j][i];let type={d:'down',c:'city',r:'res',p:'park',f:'field',l:'lot',m:'mall',i:'ind',b:'build',z:'plaza',g:'gas',s:'shore'}[ch]||'city';if(type==='ind'&&r<.2)type='lot';
+ const bl={x,y,w:type==='shore'?120:w,h,i,j,type,park:type==='park',trees:[],fences:[],stalls:[],islands:[]};blocks.push(bl);grid[i+','+j]=[];
+ const inn={x:x+SW,y:y+SW,w:bl.w-2*SW,h:h-2*SW};bl.inn=inn;
+ if(type==='shore'){for(let ty=y+30;ty<y+h-20;ty+=rnd(46,70))bl.trees.push({x:x+rnd(40,95),y:ty,r:rnd(13,20)});continue}
  if(type==='park'){const n=Math.round(w*h/9000);for(let k=0;k<n;k++){const tx=x+rnd(30,w-30),ty=y+rnd(30,h-30);if(Math.abs(tx-x-w/2)>20&&Math.abs(ty-y-h/2)>20&&hyp(tx-x-w/2,ty-y-h/2)>50)bl.trees.push({x:tx,y:ty,r:rnd(14,24)})}}
  else if(type==='plaza'){for(const[a,c]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]])bl.trees.push({x:x+w*a,y:y+h*c,r:rnd(14,18)})}
  else if(type==='lot')genLot(bl,inn);
@@ -94,7 +101,21 @@ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
    if(rows===2&&rI===0)bl.fences.push([inn.x,inn.y+rh,inn.x+inn.w,inn.y+rh])}}
 }
 
-for(let i=0;i<N;i++){const w={x:RX[i]+RWX[i],y:RY[KR],w:BWs[i],h:RWY[KR],water:1};canal.push(w);grid[i+','+KR].push(w);if(Math.random()<.4)boats.push({seg:w,x:w.x+rnd(30,w.w-30),dir:pick([1,-1]),col:pick(['#f2f2f2','#c4302b','#2a64c4','#e0b12a'])})}
+// the river: main branch along row KR, north and south branches down street column RF, and the fork where they meet
+for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)if(!grid[i+','+j])grid[i+','+j]=[];
+const BOATC=['#f2f2f2','#c4302b','#2a64c4','#e0b12a'];
+for(let i=RF;i<N-1;i++){const w={x:RX[i]+RWX[i],y:RY[KR],w:BWs[i],h:RWY[KR],water:1};canal.push(w);grid[i+','+KR].push(w);if(Math.random()<.55)boats.push({seg:w,x:w.x+rnd(30,w.w-30),y:w.y+w.h/2,dir:pick([1,-1]),col:pick(BOATC)})}
+for(let j=0;j<N;j++){const w={x:RX[RF],y:RY[j]+RWY[j],w:RWX[RF],h:BHs[j],water:1,v:1};canal.push(w);grid[RF+','+j].push(w);if(Math.random()<.4)boats.push({seg:w,x:w.x+w.w/2,y:w.y+rnd(30,w.h-30),dir:pick([1,-1]),col:pick(BOATC)})}
+{const w={x:RX[RF],y:RY[KR],w:RWX[RF],h:RWY[KR],water:1,fork:1};canal.push(w);grid[RF+','+KR].push(w)}
+const BRIDGES=[];for(let i=RF+1;i<N;i++)BRIDGES.push({x:RX[i],y:RY[KR],w:RWX[i],h:RWY[KR],v:1});for(let j=0;j<=N;j++)if(j!==KR)BRIDGES.push({x:RX[RF],y:RY[j],w:RWX[RF],h:RWY[j],v:0});
+// Lake Ashby: everything east of Lakefront Dr is park, beach and then open water, with a pier north of the river mouth
+const LX0=RX[N-1]+RWX[N-1],SHX=[],BCX=[];for(let y=0;y<=WS+16;y+=16){const s=LX0+300+58*Math.sin(y*.0021+.8)+24*Math.sin(y*.0067+2);SHX.push(s);BCX.push(s-72-24*Math.sin(y*.004+1))}
+const shoreX=y=>SHX[clamp(Math.round(y/16),0,SHX.length-1)],beachX=y=>BCX[clamp(Math.round(y/16),0,BCX.length-1)];
+const PIER={y:RY[KR-1]+RWY[KR-1]/2-34,h:68};PIER.x=shoreX(PIER.y+34)-6;PIER.w=Math.min(340,WS-PIER.x-40);
+const LAKEW=[];{const add=w=>{LAKEW.push(w);for(let i=cxOf(w.x);i<=N;i++)for(const j of new Set([cyOf(w.y),cyOf(w.y+w.h)]))grid[i+','+j].push(w)};
+ for(let y=0;y<WS;y+=20){const sx=Math.min(shoreX(y),shoreX(y+20));if(y+20>PIER.y&&y<PIER.y+PIER.h){add({x:sx,y,w:PIER.x-sx+2,h:20,water:1});add({x:PIER.x+PIER.w,y,w:WS+40-PIER.x-PIER.w,h:20,water:1})}else add({x:sx,y,w:WS+40-sx,h:20,water:1})}
+ add({x:LX0,y:RY[KR],w:shoreX(RY[KR]+55)-LX0+20,h:RWY[KR],water:1,mouth:1})}
+const LBOATS=Array.from({length:7},()=>{const y=rnd(200,WS-200);return{x:rnd(shoreX(y)+60,WS-30),y,a:rnd(0,7),col:pick(BOATC),sail:Math.random()<.6}});
 for(let k=0;k<5;k++)piers.push({x:RX[1+k*2]+RWX[1+k*2]/2-14,len:rnd(110,170)});
 for(const bl of blocks){const{w,h}=bl;for(const[cx,cy,dx,dy]of[[0,0,-1,-1],[w,0,1,-1],[0,h,-1,1],[w,h,1,1]]){const x=bl.x+cx-dx*7,y=bl.y+cy-dy*7;lamps.push({x,y,hx:x+dx*11,hy:y+dy*11})}
  if(bl.park||bl.type==='plaza'){for(let k=0;k<3;k++)props.push({k:'bench',x:bl.x+w/2+rnd(-w*.3,w*.3),y:bl.y+h/2+(k%2?40:-40),r:0})}
@@ -105,7 +126,7 @@ for(const bl of blocks){
  if(bl.park)for(let k=0;k<5;k++){const x=bl.x+rnd(30,bl.w-30),y=bl.y+rnd(30,bl.h-30);if(Math.abs(x-bl.x-bl.w/2)>14&&Math.abs(y-bl.y-bl.h/2)>14&&hyp(x-bl.x-bl.w/2,y-bl.y-bl.h/2)>45)hides.push({x,y,k:'bush',r:rnd(0,7)})}
  if(bl.type==='res')for(let k=0;k<3;k++){for(let n=0;n<8;n++){const x=bl.inn.x+rnd(10,bl.inn.w-10),y=bl.inn.y+rnd(10,bl.inn.h-10);if(!inB(x,y)&&![...blds].some(b=>b.house&&x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)){hides.push({x,y,k:'bush',r:rnd(0,7)});break}}}
  if(bl.type==='ind'&&bl.yard)hides.push({x:bl.yard.x+bl.yard.w-12,y:bl.yard.y+bl.yard.h-10,k:'dump',r:0})}
-for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(q!==KR)holes.push({x:RX[i]+RWX[i]+rnd(40,BWs[i]-40),y:RY[q]+RWY[q]/2+rnd(-.3,.3)*RWY[q],steam:Math.random()<.2});holes.push({x:RX[q]+RWX[q]/2+rnd(-.3,.3)*RWX[q],y:RY[i]+RWY[i]+rnd(40,BHs[i]-40)})}
+for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(hLive(q,i))holes.push({x:RX[i]+RWX[i]+rnd(40,BWs[i]-40),y:RY[q]+RWY[q]/2+rnd(-.3,.3)*RWY[q],steam:Math.random()<.2});if(vLive(q,i))holes.push({x:RX[q]+RWX[q]/2+rnd(-.3,.3)*RWX[q],y:RY[i]+RWY[i]+rnd(40,BHs[i]-40)})}
 function edgeSpot(b){const i=b.inn,o=11;
  if(b.y+b.h>=i.y+i.h-1)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
  if(b.y<=i.y+1)return{x:b.x+b.w/2,y:i.y-o,side:'n'};
@@ -133,6 +154,7 @@ const PARCELS=[];{const cand=[];
  for(const bl of blocks){const i=bl.inn;if(bl.park||bl.type==='plaza'||bl.field)cand.push({x:i.x+rnd(10,i.w-10),y:i.y+rnd(10,i.h-10)});
   if(bl.lots)for(const l of bl.lots)if(Math.random()<.35)cand.push({x:l.x+rnd(8,l.w-8),y:l.top?l.y+l.h-10:l.y+10});
   if(bl.yard)cand.push({x:bl.yard.x+rnd(8,bl.yard.w-8),y:bl.yard.y+bl.yard.h-8});if(bl.site)cand.push({x:i.x+rnd(10,i.w-10),y:i.y+i.h-12})}
+ for(let k=0;k<8;k++){const y=rnd(120,WS-120);if(Math.abs(y-RY[KR]-55)>90&&!(y>PIER.y-20&&y<PIER.y+PIER.h+20))cand.push({x:rnd(beachX(y)+8,shoreX(y)-14),y})}
  const ok=c=>!inB(c.x,c.y)&&!onRoad(c.x,c.y)&&!hides.some(h=>hyp(h.x-c.x,h.y-c.y)<26);
  cand.sort(()=>Math.random()-.5);for(const c of cand){if(PARCELS.length>=50)break;if(!ok(c))continue;if(PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<300))continue;PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}
  for(const c of cand){if(PARCELS.length>=50)break;if(ok(c)&&!PARCELS.some(q=>hyp(q.x-c.x,q.y-c.y)<150))PARCELS.push({x:c.x,y:c.y,i:PARCELS.length})}}
@@ -151,8 +173,9 @@ function solid(o,r){let hit=0;
 
 
 // Name of the street at a point: one road, a corner (A & B), or the nearest road to a sidewalk or building
-function streetAt(x,y){const kx=cxOf(x),ky=cyOf(y),onV=x-RX[kx]<RWX[kx],onH=y-RY[ky]<RWY[ky];
- if(onV&&onH)return ky===KR?VNAME[kx]+' Bridge':VNAME[kx]+' & '+HNAME[ky];
- if(onV)return VNAME[kx];if(onH)return ky===KR?HNAME[KR]:HNAME[ky];
+function streetAt(x,y){if(x>=LX0+120&&!(y>RY[KR]&&y<RY[KR]+RWY[KR]&&x<shoreX(y)))return x>shoreX(y)?(y>PIER.y&&y<PIER.y+PIER.h&&x<PIER.x+PIER.w?'Ashby Pier':'Lake Ashby'):x>beachX(y)?'Ashby Beach':'Lakefront Park';
+ const kx=cxOf(x),ky=cyOf(y),onV=x-RX[kx]<RWX[kx],onH=y-RY[ky]<RWY[ky];
+ if(onV&&onH){if(ky===KR&&kx>RF)return VNAME[kx]+' Bridge';if(kx===RF)return ky===KR?'Ashby River':HNAME[ky]+' Bridge';return VNAME[kx]+' & '+HNAME[ky]}
+ if(onV)return VNAME[kx];if(onH)return segH(ky,kx)==='water'||segH(ky,kx)==='lake'&&ky===KR?'Ashby River':segH(ky,kx)==='park'?'Riverwalk':HNAME[ky];
  const dw=x-(RX[kx]+RWX[kx]),de=RX[kx+1]-x,dn=y-(RY[ky]+RWY[ky]),ds=RY[ky+1]-y,m=Math.min(dw,de,dn,ds);
  return m===dw?VNAME[kx]:m===de?VNAME[kx+1]:m===dn?HNAME[ky]:HNAME[ky+1]}

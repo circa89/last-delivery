@@ -10,7 +10,7 @@ function attachRing(p){let best=null,bd=1e9;const i0=cxOf(p.x),j0=cyOf(p.y);for(
  p.blk=bl;p.o=p.o||rnd(5,SW-5);p.dir=p.dir||pick([1,-1]);p.s=k===0?lx:k===1?bl.w+ly:k===2?bl.w+bl.h+(bl.w-lx):2*bl.w+bl.h+(bl.h-ly);p.ret=1;return true}
 const XOPT=[[[0,-1,3,'ns',0],[-1,0,1,'ew',0]],[[0,-1,2,'ns',0],[1,0,0,'ew',1]],[[0,1,1,'ns',1],[1,0,3,'ew',1]],[[0,1,0,'ns',1],[-1,0,2,'ew',0]]];
 const INT=[[0,0],[1,0],[1,1],[0,1]];
-function canCross(bl,c,o){const kx=bl.i+INT[c][0],ky=bl.j+INT[c][1];if(o[3]==='ns'){const road=bl.j+(o[1]>0?1:0);if(road===KR)return null;return lightOf(kx,ky,true)==='r'}return lightOf(kx,ky,false)==='r'}
+function canCross(bl,c,o){const kx=bl.i+INT[c][0],ky=bl.j+INT[c][1];if(o[3]==='ns'){const road=bl.j+(o[1]>0?1:0);if(!hLive(road,bl.i))return null;return lightOf(kx,ky,true)==='r'}if(!vLive(bl.i+(o[0]>0?1:0),bl.j))return null;return lightOf(kx,ky,false)==='r'}
 function walkRing(p,dt,k,sp){p.moving=1;
  if(p.cross){const c=p.cross,dx=c.tx-p.x,dy=c.ty-p.y,d=hyp(dx,dy),st=sp*1.15*k;if(d<=st){p.x=c.tx;p.y=c.ty;p.blk=c.bl;p.s=c.s;p.cross=null}else{p.x+=dx/d*st;p.y+=dy/d*st;p.a=Math.atan2(dy,dx)}return}
  if(!p.blk&&!attachRing(p)){p.moving=0;return}
@@ -18,7 +18,7 @@ function walkRing(p,dt,k,sp){p.moving=1;
  if(p.ret){const[tx,ty]=ringPos(bl,p.s,p.o),dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);if(d<2){p.ret=0}else{const st=Math.min(d,sp*k);p.x+=dx/d*st;p.y+=dy/d*st;p.a=Math.atan2(dy,dx)}return}
  if(p.wait){p.wait.t+=dt;p.moving=0;const ok=canCross(bl,p.wait.c,p.wait.o);if(ok){startCross(p,bl,p.wait.c,p.wait.o);p.wait=null}else if(p.wait.t>9||ok===null)p.wait=null;return}
  const e0=edgeOf(bl,p.s);p.s+=p.dir*sp*k;const e1=edgeOf(bl,p.s);
- if(e0!==e1){const c=p.dir>0?e1:e0;if(Math.random()<.4){const opts=XOPT[c].filter(o=>blockAt(bl.i+o[0],bl.j+o[1])&&!(o[3]==='ns'&&bl.j+(o[1]>0?1:0)===KR)&&hasSig(bl.i+INT[c][0],bl.j+INT[c][1]));if(opts.length){const o=pick(opts);p.s=vtx(bl,c)+(p.dir>0?.01:-.01);const ok=canCross(bl,c,o);if(ok)startCross(p,bl,c,o);else p.wait={c,o,t:0};const[x,y]=ringPos(bl,p.s,p.o);p.x=x;p.y=y;return}}}
+ if(e0!==e1){const c=p.dir>0?e1:e0;if(Math.random()<.4){const opts=XOPT[c].filter(o=>blockAt(bl.i+o[0],bl.j+o[1])&&(o[3]==='ns'?hLive(bl.j+(o[1]>0?1:0),bl.i):vLive(bl.i+(o[0]>0?1:0),bl.j))&&hasSig(bl.i+INT[c][0],bl.j+INT[c][1]));if(opts.length){const o=pick(opts);p.s=vtx(bl,c)+(p.dir>0?.01:-.01);const ok=canCross(bl,c,o);if(ok)startCross(p,bl,c,o);else p.wait={c,o,t:0};const[x,y]=ringPos(bl,p.s,p.o);p.x=x;p.y=y;return}}}
  const[x,y]=ringPos(bl,p.s,p.o);if(x!==p.x||y!==p.y)p.a=Math.atan2(y-p.y,x-p.x);p.x=x;p.y=y}
 function startCross(p,bl,c,o){const b2=blockAt(bl.i+o[0],bl.j+o[1]);if(!b2)return;const s2=vtx(b2,o[2]),[tx,ty]=ringPos(b2,s2,p.o);p.cross={tx,ty,bl:b2,s:s2}}
 // ---------- people

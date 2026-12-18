@@ -92,10 +92,11 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  if(wx1>wx0&&wy1>wy0){ctx.fillStyle='#6d6a63';ctx.fillRect(wx0-6,wy0-6,wx1-wx0+12,wy1-wy0+12);ctx.fillStyle=PAT.asp;ctx.fillRect(wx0,wy0,wx1-wx0,wy1-wy0)}
  drawRoads(x0,x1,y0,y1,visR);
  drawCanal(visR,vis);
+ drawLakefront(visR,vis);
  for(const m of holes)if(vis(m.x,m.y)){ctx.fillStyle='#232328';ctx.beginPath();ctx.arc(m.x,m.y,8,0,7);ctx.fill();ctx.strokeStyle='#55565c';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle='rgba(90,90,96,.6)';ctx.lineWidth=.8;ctx.beginPath();for(let o=-5;o<=5;o+=2.5){ctx.moveTo(m.x-5,m.y+o);ctx.lineTo(m.x+5,m.y+o)}ctx.stroke()}
  for(const bl of blocks){const{w,h,inn}=bl;if(!visR(bl.x-8,bl.y-8,w+16,h+16))continue;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(bl.x-2,bl.y-2,w+5,h+5);
-  ctx.fillStyle=bl.park?PAT.grass:PAT.walk;ctx.fillRect(bl.x,bl.y,w,h);
+  ctx.fillStyle=bl.park||bl.type==='shore'?PAT.grass:PAT.walk;ctx.fillRect(bl.x,bl.y,w,h);
   if(bl.park){ctx.fillStyle=PAT.dirt;ctx.fillRect(bl.x+w/2-9,bl.y,18,h);ctx.fillRect(bl.x,bl.y+h/2-9,w,18);ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,34,0,7);ctx.fill();ctx.fillStyle='#5d8fb0';ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,18,0,7);ctx.fill();ctx.strokeStyle='#cfc7b5';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(bl.x+w/2-5,bl.y+h/2-6,5,0,7);ctx.fill()}
   else if(bl.type==='res'){ctx.fillStyle=PAT.grass;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);drawLots(bl);ctx.strokeStyle='#e9e4da';ctx.lineWidth=1.6;ctx.beginPath();for(const f of bl.fences){ctx.moveTo(f[0],f[1]);ctx.lineTo(f[2],f[3])}ctx.stroke()}
   else if(bl.type==='lot'||bl.type==='ind'||bl.type==='mall'){ctx.fillStyle=PAT.asp;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(inn.x,inn.y,inn.w,inn.h);
@@ -125,7 +126,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const h of hides)if(h.k==='bush'&&vis(h.x,h.y))drawHide(h);
  for(const c of cars)if(vis(c.x,c.y))drawCar(c);
  for(const b of vb)if(b.xp)drawXp(b);
- drawSignals(visR);
+ drawSignals(visR);drawSigns(visR);
  for(const l of lamps)if(vis(l.x,l.y)){ctx.strokeStyle='#26262b';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(l.x,l.y-LH);ctx.lineTo(l.hx,l.hy-LH);ctx.stroke();ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(l.x,l.y,3,0,7);ctx.fill();ctx.fillStyle='#fff1c4';ctx.beginPath();ctx.ellipse(l.hx,l.hy-LH,3.4,2.4,Math.atan2(l.hy-l.y,l.hx-l.x),0,7);ctx.fill()}
  vb.sort((a,b)=>(a.y+a.h)-(b.y+b.h)||a.h3-b.h3);
  for(const b of vb)if(!b.xp)drawBld(b,cx,cy);
@@ -248,7 +249,7 @@ function drawFlocks(flying,vis){for(const f of flocks){if(!!f.fly!==flying||!vis
 const SGH=()=>44*HT/SQ;
 function sigArms(i,j){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j],cx=ix+wv/2,cy=iy+wh/2,out=[];
  // [travel dir, approach exists, my road width, cross road width, is horizontal, cross street name]
- for(const[dx,dy,has]of[[1,0,i>0],[-1,0,i<N],[0,1,j>0],[0,-1,j<N]]){if(!has)continue;const hor=dx!==0,myW=hor?wh:wv,xW=hor?wv:wh,rx=-dy,ry=dx;
+ for(const[dx,dy,has]of[[1,0,hLive(j,i-1)],[-1,0,hLive(j,i)],[0,1,vLive(i,j-1)],[0,-1,vLive(i,j)]]){if(!has)continue;const hor=dx!==0,myW=hor?wh:wv,xW=hor?wv:wh,rx=-dy,ry=dx;
   const far=xW/2+7,side=myW/2+7,px=cx+dx*far+rx*side,py=cy+dy*far+ry*side,n=nLanes(myW),heads=[];
   for(let l=0;l<n;l++){const lo=laneOff(l);heads.push([cx+dx*(far-2)+rx*lo,cy+dy*(far-2)+ry*lo])}
   out.push({px,py,ex:cx+dx*(far-2)+rx*4,ey:cy+dy*(far-2)+ry*4,heads,hor,name:hor?VNAME[i]:HNAME[j]})}
@@ -260,14 +261,21 @@ function drawSignals(visR){const h=SGH();ctx.lineCap='round';
   for(const m of A){const s=lightOf(i,j,m.hor);
    ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(m.px,m.py,3.2,0,7);ctx.fill();
    ctx.strokeStyle='#3a3b40';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(m.px,m.py);ctx.lineTo(m.px,m.py-h);ctx.lineTo(m.ex,m.ey-h);ctx.stroke();
-   for(const[hx,hy]of m.heads){const y=hy-h;ctx.fillStyle='#16161a';ctx.fillRect(hx-3.2,y-1,6.4,15);ctx.fillStyle='#d7b40a';ctx.fillRect(hx-3.2,y-1,6.4,1.4);
+   for(const[hx,hy]of m.heads){const y=hy-h;ctx.fillStyle='#e0b80e';ctx.fillRect(hx-4.6,y-2.4,9.2,17.8);ctx.fillStyle='#121215';ctx.fillRect(hx-3.8,y-1.6,7.6,16.2);ctx.fillStyle='#2a2a30';ctx.fillRect(hx-2.6,y-.6,5.2,14.2);
     ctx.fillStyle=s==='r'?'#ff3a30':'#401412';ctx.beginPath();ctx.arc(hx,y+3,1.8,0,7);ctx.fill();
     ctx.fillStyle=s==='y'?'#ffc22e':'#3d3010';ctx.beginPath();ctx.arc(hx,y+7.2,1.8,0,7);ctx.fill();
     ctx.fillStyle=s==='g'?'#3dff7a':'#10381c';ctx.beginPath();ctx.arc(hx,y+11.4,1.8,0,7);ctx.fill()}
-   // street name blade on the arm, for the street you're about to cross
-   const mx2=(m.px*.62+m.ex*.38),my2=(m.py*.62+m.ey*.38)-h-7;ctx.font='700 6px Rubik,system-ui,sans-serif';const tw=ctx.measureText(m.name).width+6;
-   ctx.fillStyle='#1d6b3a';ctx.fillRect(mx2-tw/2,my2-4.5,tw,9);ctx.strokeStyle='#e8efe8';ctx.lineWidth=.7;ctx.strokeRect(mx2-tw/2+.8,my2-3.7,tw-1.6,7.4);ctx.fillStyle='#fff';ctx.fillText(m.name,mx2,my2+.3)}}
+}}
  ctx.lineCap='butt'}
+// One street-sign post per junction, on a corner, with two crossed green blades: one for each street
+const SIGNS=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){if(legs(i,j)<3)continue;const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];
+ const cs=[[1,1,i<N&&j<N],[-1,1,i>0&&j<N],[1,-1,i<N&&j>0],[-1,-1,i>0&&j>0]].filter(c=>c[2]);if(!cs.length)continue;const c=cs[(i*7+j*3)%cs.length];
+ SIGNS.push({x:c[0]>0?ix+wv+9:ix-9,y:c[1]>0?iy+wh+9:iy-9,h:HNAME[j],v:VNAME[i]})}
+function drawSigns(visR){const h=36*HT/SQ;ctx.font='700 6.5px Rubik,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const g of SIGNS){if(!visR(g.x-60,g.y-h-60,120,h+80))continue;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(g.x+3,g.y+4,2.6,0,7);ctx.fill();ctx.strokeStyle='#8a8f96';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.x,g.y-h);ctx.stroke();
+  const blade=(txt,rot)=>{const tw=ctx.measureText(txt).width+8;ctx.save();ctx.translate(g.x,g.y-h);ctx.rotate(rot);ctx.fillStyle='#1d6b3a';ctx.fillRect(-tw/2,-5,tw,10);ctx.strokeStyle='#eef4ee';ctx.lineWidth=.7;ctx.strokeRect(-tw/2+.8,-4.2,tw-1.6,8.4);ctx.fillStyle='#fff';ctx.fillText(txt,0,.4);ctx.restore()};
+  blade(g.v,Math.PI/2);blade(g.h,0)}}
 function glowSignals(visR,gs){const h=SGH();for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-30,RY[j]-30-h,RWX[i]+60,RWY[j]+60+h))continue;
  for(const m of A){const s=lightOf(i,j,m.hor),col=s==='r'?'rgba(255,40,40,1)':s==='y'?'rgba(255,190,40,1)':'rgba(60,255,110,1)',oy=s==='r'?3:s==='y'?7.2:11.4;
   for(const[hx,hy]of m.heads){gs(col,hx,hy-h+oy,11,.7);gs(col,hx,hy+6,22,.16)}}}}
@@ -277,13 +285,13 @@ function drawRoads(x0,x1,y0,y1,visR){
  ctx.lineWidth=2;ctx.strokeStyle='rgba(235,235,225,.55)';ctx.beginPath();
  for(let q=0;q<=N;q++){const ry=RY[q],hw=RWY[q],rx=RX[q],vw=RWX[q];
   for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1],a2=RY[i]+RWY[i],b2=RY[i+1];
-   if(q!==KR&&ry+hw>y0&&ry<y1&&!(b<x0||a>x1)){ctx.moveTo(a,ry+7);ctx.lineTo(b,ry+7);ctx.moveTo(a,ry+hw-7);ctx.lineTo(b,ry+hw-7)}
-   if(rx+vw>x0&&rx<x1&&!(b2<y0||a2>y1)){ctx.moveTo(rx+7,a2);ctx.lineTo(rx+7,b2);ctx.moveTo(rx+vw-7,a2);ctx.lineTo(rx+vw-7,b2)}}}
+   if(hLive(q,i)&&ry+hw>y0&&ry<y1&&!(b<x0||a>x1)){ctx.moveTo(a,ry+7);ctx.lineTo(b,ry+7);ctx.moveTo(a,ry+hw-7);ctx.lineTo(b,ry+hw-7)}
+   if(vLive(q,i)&&rx+vw>x0&&rx<x1&&!(b2<y0||a2>y1)){ctx.moveTo(rx+7,a2);ctx.lineTo(rx+7,b2);ctx.moveTo(rx+vw-7,a2);ctx.lineTo(rx+vw-7,b2)}}}
  ctx.stroke();
  // centre lines: dashed yellow on streets, double solid yellow on avenues
  ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();
- const seg=(hor,q,c)=>{if(hor){for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1];if(b<x0||a>x1)continue;ctx.moveTo(a+22,c);ctx.lineTo(b-22,c)}}else for(let j=0;j<N;j++){const a=RY[j]+RWY[j],b=RY[j+1];if(b<y0||a>y1)continue;ctx.moveTo(c,a+22);ctx.lineTo(c,b-22)}};
- for(let q=0;q<=N;q++){if(q!==KR&&nLanes(RWY[q])===1)seg(1,q,RY[q]+RWY[q]/2);if(nLanes(RWX[q])===1)seg(0,q,RX[q]+RWX[q]/2)}
+ const seg=(hor,q,c)=>{if(hor){for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1];if(b<x0||a>x1||!hLive(q,i))continue;ctx.moveTo(a+22,c);ctx.lineTo(b-22,c)}}else for(let j=0;j<N;j++){const a=RY[j]+RWY[j],b=RY[j+1];if(b<y0||a>y1||!vLive(q,j))continue;ctx.moveTo(c,a+22);ctx.lineTo(c,b-22)}};
+ for(let q=0;q<=N;q++){if(nLanes(RWY[q])===1)seg(1,q,RY[q]+RWY[q]/2);if(nLanes(RWX[q])===1)seg(0,q,RX[q]+RWX[q]/2)}
  ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.8;ctx.beginPath();
  for(let q=0;q<=N;q++){if(nLanes(RWY[q])>1)for(const o of[-2.2,2.2])seg(1,q,RY[q]+RWY[q]/2+o);if(nLanes(RWX[q])>1)for(const o of[-2.2,2.2])seg(0,q,RX[q]+RWX[q]/2+o)}
  ctx.stroke();
@@ -295,11 +303,11 @@ function drawRoads(x0,x1,y0,y1,visR){
  ctx.fillStyle='rgba(240,240,232,.6)';
  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-20,iy-20,wv+40,wh+40))continue;
   const vOk=i>0&&i<N,hOk=j>0&&j<N;
-  if(vOk){if(j>0)for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy-15,6,11);if(j<N)for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy+wh+4,6,11)}
-  if(hOk){if(i>0)for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix-15,s,11,6);if(i<N)for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix+wv+4,s,11,6)}}
+  if(vOk){if(vLive(i,j-1))for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy-15,6,11);if(vLive(i,j))for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy+wh+4,6,11)}
+  if(hOk){if(hLive(j,i-1))for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix-15,s,11,6);if(hLive(j,i))for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix+wv+4,s,11,6)}}
  // stop bars across the approach lanes of every signal
  ctx.fillStyle='rgba(245,245,240,.85)';for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-30,iy-30,wv+60,wh+60))continue;
-  if(i>0)ctx.fillRect(ix-20,iy+wh/2+2,3,wh/2-4);if(i<N)ctx.fillRect(ix+wv+17,iy+2,3,wh/2-4);if(j>0)ctx.fillRect(ix+2,iy-20,wv/2-4,3);if(j<N)ctx.fillRect(ix+wv/2+2,iy+wh+17,wv/2-4,3)}}
+  if(hLive(j,i-1))ctx.fillRect(ix-20,iy+wh/2+2,3,wh/2-4);if(hLive(j,i))ctx.fillRect(ix+wv+17,iy+2,3,wh/2-4);if(vLive(i,j-1))ctx.fillRect(ix+2,iy-20,wv/2-4,3);if(vLive(i,j))ctx.fillRect(ix+wv/2+2,iy+wh+17,wv/2-4,3)}}
 function drawMarker(m){const pul=1+Math.sin(t*5)*.15;ctx.strokeStyle='#ffd23a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,26*pul,0,7);ctx.stroke();ctx.fillStyle='rgba(255,210,58,.2)';ctx.fill();
  ctx.fillStyle='#ffd23a';ctx.beginPath();const by=m.y-40-Math.abs(Math.sin(t*3))*8;ctx.moveTo(m.x-9,by-10);ctx.lineTo(m.x+9,by-10);ctx.lineTo(m.x,by+4);ctx.closePath();ctx.fill();ctx.strokeStyle='#1b1820';ctx.lineWidth=1.5;ctx.stroke()}
 function bubble(text,sx,sy,col){ctx.font='600 12px Rubik,system-ui,sans-serif';const w=ctx.measureText(text).width+14,h=22,x=clamp(sx-w/2,4,W-w-4),y=sy-h-14;ctx.fillStyle=col||'rgba(255,255,255,.94)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,8);else ctx.rect(x,y,w,h);ctx.fill();
@@ -330,20 +338,49 @@ function drawShore(visR){ctx.fillStyle='rgba(255,255,255,'+(.25+.1*Math.sin(t*2)
  ctx.strokeStyle='#5a5650';ctx.lineWidth=2;ctx.strokeRect(-11,-11,WS+22,WS+22);ctx.strokeStyle='rgba(30,30,30,.6)';ctx.setLineDash([2,8]);ctx.strokeRect(-6,-6,WS+12,WS+12);ctx.setLineDash([]);
  for(const p of piers){if(!visR(p.x-40,WS,100,p.len+40))continue;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(p.x+5,WS+18,28,p.len);ctx.fillStyle='#7a5a3a';ctx.fillRect(p.x,WS+12,28,p.len);ctx.strokeStyle='#5a3e26';ctx.lineWidth=1;ctx.beginPath();for(let y=WS+16;y<WS+12+p.len;y+=6){ctx.moveTo(p.x,y);ctx.lineTo(p.x+28,y)}ctx.stroke();
   ctx.fillStyle='#3a2a1a';for(let y=WS+20;y<WS+12+p.len;y+=40){ctx.beginPath();ctx.arc(p.x-1,y,2.5,0,7);ctx.arc(p.x+29,y,2.5,0,7);ctx.fill()}drawBoat(p.x+48,WS+40+p.len*.4,Math.PI/2+Math.sin(t+p.x)*.04,'#f2f2f2',1.3)}
- if(visR(-120,0,120,WS)){const g=ctx.createLinearGradient(-110,0,-12,0);g.addColorStop(0,'rgba(230,213,168,0)');g.addColorStop(.25,'#e6d5a8');g.addColorStop(1,'#d9c695');ctx.fillStyle=g;ctx.fillRect(-110,-12,98,WS+24);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();for(let y=-12;y<WS+12;y+=16){ctx.moveTo(-100+Math.sin(y*.05+t)*4,y);ctx.lineTo(-100+Math.sin((y+16)*.05+t)*4,y+16)}ctx.stroke();
-  for(let y=80;y<WS;y+=170){ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(-50,y+6,12,0,7);ctx.fill();ctx.fillStyle=y%340?'#2a64c4':'#c4302b';ctx.beginPath();ctx.arc(-54,y,12,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-54,y,3,0,7);ctx.fill();ctx.fillStyle=y%340?'#f0c33c':'#4bb07a';ctx.fillRect(-40,y+16,10,20)}}}
+}
 function drawBoat(x,y,a,col,sc){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sc||1,sc||1);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(2,3,20,8,0,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(22,0);ctx.quadraticCurveTo(10,-9,-18,-8);ctx.lineTo(-18,8);ctx.quadraticCurveTo(10,9,22,0);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
  ctx.fillStyle='#d8e4ec';ctx.fillRect(-8,-5,12,10);ctx.fillStyle='#24506e';ctx.fillRect(2,-4,3,8);ctx.restore()}
 function drawCanal(visR,vis){for(const w of canal){if(!visR(w.x,w.y,w.w,w.h))continue;ctx.fillStyle=PAT.water;ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='rgba(20,60,90,.25)';ctx.fillRect(w.x,w.y,w.w,w.h);
-  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.2;ctx.beginPath();for(let k=0;k<4;k++){const yy=w.y+20+k*22;for(let x=w.x+((t*12+k*30)%40)-40;x<w.x+w.w;x+=40){ctx.moveTo(Math.max(w.x,x),yy);ctx.quadraticCurveTo(x+10,yy-3,Math.min(w.x+w.w,x+20),yy)}}ctx.stroke();
-  ctx.fillStyle='#8f8a80';ctx.fillRect(w.x,w.y,w.w,6);ctx.fillRect(w.x,w.y+w.h-6,w.w,6);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(w.x,w.y+6,w.w,4)}
- for(const b of boats){const w=b.seg;if(vis(b.x,w.y+w.h/2))drawBoat(b.x,w.y+w.h/2+Math.sin(t+b.x)*3,b.dir>0?0:Math.PI,b.col,1)}
- for(let i=0;i<=N;i++){const ix=RX[i],y0=RY[KR],bw=RWX[i],bh=RWY[KR];if(!visR(ix-10,y0-10,bw+20,bh+20))continue;ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(ix-4,y0,4,bh);ctx.fillRect(ix+bw,y0,4,bh);
-  for(const x of[ix+1,ix+bw-5]){ctx.fillStyle='#b8b3a8';ctx.fillRect(x,y0-4,4,bh+8);ctx.fillStyle='#6d6a63';for(let y=y0;y<y0+bh;y+=12)ctx.fillRect(x-1,y,6,3)}
-  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ix+6,y0+bh*.5);ctx.lineTo(ix+bw-6,y0+bh*.5);ctx.stroke()}}
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.2;ctx.beginPath();
+  if(w.v){for(let k=0;k<4;k++){const xx=w.x+18+k*24;for(let y=w.y+((t*12+k*30)%40)-40;y<w.y+w.h;y+=40){ctx.moveTo(xx,Math.max(w.y,y));ctx.quadraticCurveTo(xx-3,y+10,xx,Math.min(w.y+w.h,y+20))}}}
+  else{for(let k=0;k<4;k++){const yy=w.y+20+k*22;for(let x=w.x+((t*12+k*30)%40)-40;x<w.x+w.w;x+=40){ctx.moveTo(Math.max(w.x,x),yy);ctx.quadraticCurveTo(x+10,yy-3,Math.min(w.x+w.w,x+20),yy)}}}
+  ctx.stroke();ctx.fillStyle='#8f8a80';
+  if(w.fork){ctx.fillRect(w.x-6,w.y,6,w.h);ctx.fillRect(w.x,w.y-6,w.w,6);ctx.fillRect(w.x,w.y+w.h,w.w,6)}
+  else if(w.v){ctx.fillRect(w.x,w.y,6,w.h);ctx.fillRect(w.x+w.w-6,w.y,6,w.h);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(w.x+6,w.y,4,w.h)}
+  else{ctx.fillRect(w.x,w.y,w.w,6);ctx.fillRect(w.x,w.y+w.h-6,w.w,6);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(w.x,w.y+6,w.w,4)}}
+ // riverwalk west of the fork
+ {const x=RX[RF-1]+RWX[RF-1],y=RY[KR],w=RX[RF]-x,h=RWY[KR];if(visR(x,y,w,h)){ctx.fillStyle=PAT.walk;ctx.fillRect(x,y,w,h);ctx.fillStyle=PAT.grass;ctx.fillRect(x+10,y+14,w-20,h-28);ctx.fillStyle=PAT.dirt;ctx.fillRect(x+10,y+h/2-7,w-20,14);ctx.fillStyle='#3f6e3a';for(let xx=x+30;xx<x+w-20;xx+=48){ctx.beginPath();ctx.arc(xx,y+24,9,0,7);ctx.arc(xx+20,y+h-24,9,0,7);ctx.fill()}}}
+ for(const b of boats){if(vis(b.x,b.y))drawBoat(b.x+(b.seg.v?Math.sin(t+b.y)*3:0),b.y+(b.seg.v?0:Math.sin(t+b.x)*3),b.seg.v?(b.dir>0?Math.PI/2:-Math.PI/2):(b.dir>0?0:Math.PI),b.col,1)}
+ for(const g of BRIDGES){if(!visR(g.x-10,g.y-10,g.w+20,g.h+20))continue;ctx.fillStyle='rgba(0,0,0,.35)';
+  if(g.v){ctx.fillRect(g.x-4,g.y,4,g.h);ctx.fillRect(g.x+g.w,g.y,4,g.h);for(const x of[g.x+1,g.x+g.w-5]){ctx.fillStyle='#b8b3a8';ctx.fillRect(x,g.y-4,4,g.h+8);ctx.fillStyle='#6d6a63';for(let y=g.y;y<g.y+g.h;y+=12)ctx.fillRect(x-1,y,6,3)}}
+  else{ctx.fillRect(g.x,g.y-4,g.w,4);ctx.fillRect(g.x,g.y+g.h,g.w,4);for(const y of[g.y+1,g.y+g.h-5]){ctx.fillStyle='#b8b3a8';ctx.fillRect(g.x-4,y,g.w+8,4);ctx.fillStyle='#6d6a63';for(let x=g.x;x<g.x+g.w;x+=12)ctx.fillRect(x,y-1,3,6)}}
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();if(g.v){ctx.moveTo(g.x+6,g.y+g.h*.5);ctx.lineTo(g.x+g.w-6,g.y+g.h*.5)}else{ctx.moveTo(g.x+g.w*.5,g.y+6);ctx.lineTo(g.x+g.w*.5,g.y+g.h-6)}ctx.stroke()}}
+// Lakefront park, beach, Lake Ashby and the pier
+function drawLakefront(visR,vis){const x0=LX0;if(!visR(x0,-20,WS-x0+60,WS+40))return;
+ const ya=Math.max(-16,Math.floor((cam.y-1400)/16)*16),yb=Math.min(WS+16,cam.y+1400);
+ ctx.fillStyle=PAT.grass;ctx.fillRect(x0,-12,WS-x0+12,WS+24);ctx.fillStyle=PAT.walk;ctx.fillRect(x0,-12,SW,WS+24);
+ // promenade, beach, water, surf
+ ctx.beginPath();ctx.moveTo(beachX(ya)-26,ya);for(let y=ya;y<=yb;y+=16)ctx.lineTo(beachX(y)-26,y);for(let y=yb;y>=ya;y-=16)ctx.lineTo(beachX(y)-8,y);ctx.closePath();ctx.fillStyle='#cfc7b5';ctx.fill();
+ ctx.beginPath();ctx.moveTo(beachX(ya),ya);for(let y=ya;y<=yb;y+=16)ctx.lineTo(beachX(y),y);for(let y=yb;y>=ya;y-=16)ctx.lineTo(shoreX(y)+4,y);ctx.closePath();ctx.fillStyle='#e3d2a2';ctx.fill();
+ ctx.beginPath();ctx.moveTo(shoreX(ya),ya);for(let y=ya;y<=yb;y+=16)ctx.lineTo(shoreX(y),y);ctx.lineTo(WS+20,yb);ctx.lineTo(WS+20,ya);ctx.closePath();ctx.fillStyle=PAT.water;ctx.fill();ctx.fillStyle='rgba(20,70,110,.18)';ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2.2;ctx.beginPath();for(let y=ya;y<=yb;y+=16){const o=3+Math.sin(t*1.6+y*.05)*3;y===ya?ctx.moveTo(shoreX(y)+o,y):ctx.lineTo(shoreX(y)+o,y)}ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1.4;ctx.beginPath();for(let y=ya;y<=yb;y+=16){const o=14+Math.sin(t*1.1+y*.04)*5;y===ya?ctx.moveTo(shoreX(y)+o,y):ctx.lineTo(shoreX(y)+o,y)}ctx.stroke();
+ // river mouth cuts through the park to the lake
+ {const y=RY[KR],h=RWY[KR],sx=shoreX(y+h/2)+6;ctx.fillStyle=PAT.water;ctx.fillRect(x0,y,sx-x0,h);ctx.fillStyle='rgba(20,60,90,.25)';ctx.fillRect(x0,y,sx-x0,h);ctx.fillStyle='#8f8a80';ctx.fillRect(x0,y,sx-x0,6);ctx.fillRect(x0,y+h-6,sx-x0,6);ctx.fillRect(sx-4,y-14,8,20);ctx.fillRect(sx-4,y+h-6,8,20)}
+ // beach umbrellas, towels and lifeguard stands
+ for(let y=ya-ya%130+60;y<yb;y+=130){if(Math.abs(y-RY[KR]-55)<100||(y>PIER.y-30&&y<PIER.y+PIER.h+30))continue;const bx=(beachX(y)+shoreX(y))/2,k=(y/130)|0;
+  ctx.fillStyle=['#f0c33c','#4bb07a','#e05a47','#3b7dd8'][k%4];ctx.fillRect(bx-14,y+8,9,18);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(bx+8,y+6,12,0,7);ctx.fill();ctx.fillStyle=k%2?'#2a64c4':'#c4302b';ctx.beginPath();ctx.arc(bx+4,y,12,0,7);ctx.fill();ctx.fillStyle='#fff';for(let a=0;a<6;a+=2){ctx.beginPath();ctx.moveTo(bx+4,y);ctx.arc(bx+4,y,12,a*1.05,(a+1)*1.05);ctx.fill()}
+  if(k%3===0){ctx.fillStyle='#d8d2c4';ctx.fillRect(bx-4,y-34,14,12);ctx.fillStyle='#c4302b';ctx.fillRect(bx-4,y-34,14,3)}}
+ // the pier: boardwalk, shops and a Ferris wheel at the end
+ {const p=PIER;if(visR(p.x,p.y-60,p.w+60,p.h+120)){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(p.x+5,p.y+7,p.w,p.h);ctx.fillStyle='#8a6a48';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.strokeStyle='rgba(60,40,20,.5)';ctx.lineWidth=1;ctx.beginPath();for(let x=p.x+6;x<p.x+p.w;x+=7){ctx.moveTo(x,p.y);ctx.lineTo(x,p.y+p.h)}ctx.stroke();
+  ctx.fillStyle='#d8d2c4';ctx.fillRect(p.x,p.y,p.w,3);ctx.fillRect(p.x,p.y+p.h-3,p.w,3);for(let x=p.x+40;x<p.x+p.w-110;x+=56){ctx.fillStyle=['#e05a47','#3b7dd8','#f0c33c'][(x/56|0)%3];ctx.fillRect(x,p.y+6,30,16)}
+  const fx=p.x+p.w-46,fy=p.y+p.h/2,r=40,rot=t*.15;ctx.strokeStyle='#d8d2c4';ctx.lineWidth=3;ctx.beginPath();ctx.arc(fx,fy,r,0,7);ctx.stroke();ctx.lineWidth=1.2;ctx.beginPath();for(let k=0;k<12;k++){const a=rot+k*Math.PI/6;ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.cos(a)*r,fy+Math.sin(a)*r)}ctx.stroke();
+  for(let k=0;k<12;k++){const a=rot+k*Math.PI/6;ctx.fillStyle=['#e05a47','#f0c33c','#3b7dd8','#4bb07a'][k%4];ctx.fillRect(fx+Math.cos(a)*r-4,fy+Math.sin(a)*r-3,8,7)}ctx.fillStyle='#8f8a80';ctx.beginPath();ctx.arc(fx,fy,5,0,7);ctx.fill()}}
+ for(const b of LBOATS)if(vis(b.x,b.y)){drawBoat(b.x,b.y+Math.sin(t+b.x)*2,b.a,b.col,b.sail?1:1.2);if(b.sail){ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.moveTo(b.x,b.y-2);ctx.lineTo(b.x-Math.cos(b.a)*14,b.y-26);ctx.lineTo(b.x-Math.cos(b.a)*16,b.y-2);ctx.closePath();ctx.fill()}}}
 function mini(){const s=192/1300,px=P.car?P.car.x:P.x,py=P.car?P.car.y:P.y;
  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#2b5d7a';mx.fillRect(0,0,192,192);
- mx.setTransform(s,0,0,s,96-px*s,96-py*s);mx.fillStyle='#45464e';mx.fillRect(0,0,WS,WS);mx.fillStyle='#2b5d7a';for(const w of canal)mx.fillRect(w.x,w.y,w.w,w.h);
+ mx.setTransform(s,0,0,s,96-px*s,96-py*s);mx.fillStyle='#45464e';mx.fillRect(0,0,WS,WS);mx.fillStyle='#2b5d7a';for(const w of canal)mx.fillRect(w.x,w.y,w.w,w.h);mx.fillStyle='#4c7a3c';mx.fillRect(LX0,0,WS-LX0,WS);mx.fillStyle='#d9c695';mx.beginPath();mx.moveTo(beachX(0),0);for(let y=0;y<=WS;y+=64)mx.lineTo(beachX(y),y);mx.lineTo(WS,WS);mx.lineTo(WS,0);mx.fill();mx.fillStyle='#2b5d7a';mx.beginPath();mx.moveTo(shoreX(0),0);for(let y=0;y<=WS;y+=64)mx.lineTo(shoreX(y),y);mx.lineTo(WS,WS);mx.lineTo(WS,0);mx.fill();mx.fillRect(LX0,RY[KR],shoreX(RY[KR])-LX0,RWY[KR]);mx.fillStyle='#8a6a48';mx.fillRect(PIER.x,PIER.y,PIER.w,PIER.h);
  for(const bl of blocks){if(Math.abs(bl.x+bl.w/2-px)>900||Math.abs(bl.y+bl.h/2-py)>900)continue;mx.fillStyle=bl.park?'#4c7a3c':bl.type==='res'?'#6f8f5e':bl.type==='lot'||bl.type==='ind'?'#6b6c70':bl.type==='down'?'#9d978c':'#8c877e';mx.fillRect(bl.x,bl.y,bl.w,bl.h)}
  mx.fillStyle='#ff4b4b';for(const p of peds)if(p.cop&&p.alert){mx.beginPath();mx.arc(p.x,p.y,26,0,7);mx.fill()}
  for(const c of cars)if(c.drv==='cop'){mx.fillStyle=Math.floor(t*6)%2?'#ff4b4b':'#4b8bff';mx.beginPath();mx.arc(c.x,c.y,38,0,7);mx.fill()}

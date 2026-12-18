@@ -121,7 +121,8 @@ function updHide(dt){
 
 // ---------- pigeons, rain & ambience
 let flocks=[],rain=0,rainTarget=0,weatherT=rnd(90,160);
-function updWorld(dt,k){for(const b of boats){b.x+=b.dir*.35*k;if(b.x<b.seg.x+26||b.x>b.seg.x+b.seg.w-26)b.dir*=-1}
+function updWorld(dt,k){for(const b of boats){const s=b.seg;if(s.v){b.y+=b.dir*.35*k;if(b.y<s.y+26||b.y>s.y+s.h-26)b.dir*=-1}else{b.x+=b.dir*.35*k;if(b.x<s.x+26||b.x>s.x+s.w-26)b.dir*=-1}}
+ for(const b of LBOATS){b.a+=Math.sin(t*.1+b.y)*.002*k;b.x+=Math.cos(b.a)*.25*k;b.y+=Math.sin(b.a)*.25*k;const sx=shoreX(b.y);if(b.x<sx+50||b.x>WS-30||b.y<60||b.y>WS-60||(b.y>PIER.y-40&&b.y<PIER.y+PIER.h+40&&b.x<PIER.x+PIER.w+40)){b.a+=Math.PI;b.x+=Math.cos(b.a)*4;b.y+=Math.sin(b.a)*4}}
  weatherT-=dt;if(weatherT<=0){rainTarget=rainTarget>0?0:rnd(.5,1);weatherT=rainTarget?rnd(60,110):rnd(120,220)}rain+=clamp(rainTarget-rain,-dt*.08,dt*.08);
  flocks=flocks.filter(f=>hyp(f.x-P.x,f.y-P.y)<1100&&!(f.fly&&f.ft>2.5));
  if(flocks.length<5&&Math.random()<.02){const q=walkPt(250,800);if(q){const n=3+Math.floor(Math.random()*5);flocks.push({x:q.x,y:q.y,fly:0,ft:0,b:Array.from({length:n},()=>({dx:rnd(-16,16),dy:rnd(-16,16),a:rnd(0,7),ph:rnd(0,7),c:pick(['#8a8f98','#6f747c','#a3a7ad','#5d6168'])}))})}}
