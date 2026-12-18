@@ -18,7 +18,7 @@ function walkRing(p,dt,k,sp){p.moving=1;
  if(p.ret){const[tx,ty]=ringPos(bl,p.s,p.o),dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);if(d<2){p.ret=0}else{const st=Math.min(d,sp*k);p.x+=dx/d*st;p.y+=dy/d*st;p.a=Math.atan2(dy,dx)}return}
  if(p.wait){p.wait.t+=dt;p.moving=0;const ok=canCross(bl,p.wait.c,p.wait.o);if(ok){startCross(p,bl,p.wait.c,p.wait.o);p.wait=null}else if(p.wait.t>9||ok===null)p.wait=null;return}
  const e0=edgeOf(bl,p.s);p.s+=p.dir*sp*k;const e1=edgeOf(bl,p.s);
- if(e0!==e1){const c=p.dir>0?e1:e0;if(Math.random()<.4){const opts=XOPT[c].filter(o=>blockAt(bl.i+o[0],bl.j+o[1])&&!(o[3]==='ns'&&bl.j+(o[1]>0?1:0)===KR));if(opts.length){const o=pick(opts);p.s=vtx(bl,c)+(p.dir>0?.01:-.01);const ok=canCross(bl,c,o);if(ok)startCross(p,bl,c,o);else p.wait={c,o,t:0};const[x,y]=ringPos(bl,p.s,p.o);p.x=x;p.y=y;return}}}
+ if(e0!==e1){const c=p.dir>0?e1:e0;if(Math.random()<.4){const opts=XOPT[c].filter(o=>blockAt(bl.i+o[0],bl.j+o[1])&&!(o[3]==='ns'&&bl.j+(o[1]>0?1:0)===KR)&&hasSig(bl.i+INT[c][0],bl.j+INT[c][1]));if(opts.length){const o=pick(opts);p.s=vtx(bl,c)+(p.dir>0?.01:-.01);const ok=canCross(bl,c,o);if(ok)startCross(p,bl,c,o);else p.wait={c,o,t:0};const[x,y]=ringPos(bl,p.s,p.o);p.x=x;p.y=y;return}}}
  const[x,y]=ringPos(bl,p.s,p.o);if(x!==p.x||y!==p.y)p.a=Math.atan2(y-p.y,x-p.x);p.x=x;p.y=y}
 function startCross(p,bl,c,o){const b2=blockAt(bl.i+o[0],bl.j+o[1]);if(!b2)return;const s2=vtx(b2,o[2]),[tx,ty]=ringPos(b2,s2,p.o);p.cross={tx,ty,bl:b2,s:s2}}
 // ---------- people
@@ -70,6 +70,6 @@ function updPolice(dt,k){const st=stars();
  blockT-=dt;
  if(st>=3&&P.car&&blockT<=0&&Math.abs(P.car.v)>3){blockT=22;const c=P.car,hor=Math.abs(Math.cos(c.a))>Math.abs(Math.sin(c.a)),dir=hor?Math.sign(Math.cos(c.a)):Math.sign(Math.sin(c.a));
   const ahead=520,px=hor?c.x+dir*ahead:c.x,py=hor?c.y:c.y+dir*ahead;
-  if(hor){const ry=cyOf(c.y);if(c.y-RY[ry]<R){const yc=RY[ry]+R/2;for(const s of[-1,1])cars.push(mkCar(px,yc+s*24,Math.PI/2,{cop:1,drv:'block',col:'#f2f2f2',hp:130,va:Math.PI/2}));for(const s of[-1,1])peds.push(mkCop(px-dir*26,yc+s*34,{alert:1}));radio('Dispatch: roadblock set up ahead of the suspect.')}}
-  else{const rx=cxOf(c.x);if(c.x-RX[rx]<R){const xc=RX[rx]+R/2;for(const s of[-1,1])cars.push(mkCar(xc+s*24,py,0,{cop:1,drv:'block',col:'#f2f2f2',hp:130,va:0}));for(const s of[-1,1])peds.push(mkCop(xc+s*34,py-dir*26,{alert:1}));radio('Dispatch: roadblock set up ahead of the suspect.')}}}}
+  if(hor){const ry=cyOf(c.y);if(c.y-RY[ry]<RWY[ry]){const yc=RY[ry]+RWY[ry]/2;for(const s of[-1,1])cars.push(mkCar(px,yc+s*RWY[ry]/4,Math.PI/2,{cop:1,drv:'block',col:'#f2f2f2',hp:130,va:Math.PI/2}));for(const s of[-1,1])peds.push(mkCop(px-dir*26,yc+s*(RWY[ry]/2-6),{alert:1}));radio('Dispatch: roadblock set up ahead of the suspect.')}}
+  else{const rx=cxOf(c.x);if(c.x-RX[rx]<RWX[rx]){const xc=RX[rx]+RWX[rx]/2;for(const s of[-1,1])cars.push(mkCar(xc+s*RWX[rx]/4,py,0,{cop:1,drv:'block',col:'#f2f2f2',hp:130,va:0}));for(const s of[-1,1])peds.push(mkCop(xc+s*(RWX[rx]/2-6),py-dir*26,{alert:1}));radio('Dispatch: roadblock set up ahead of the suspect.')}}}}
 

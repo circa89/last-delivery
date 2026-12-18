@@ -8,10 +8,16 @@ addEventListener('resize',resize);resize();
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const ad=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
-const N=9,R=110,SW=22,GOAL=100000,AW=34;
-const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*300/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*300-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs)}
-const RX=[0],RY=[0];for(let i=0;i<N;i++){RX.push(RX[i]+R+BWs[i]);RY.push(RY[i]+R+BHs[i])}
-const WS=RX[N]+R;
+const N=10,SW=22,GOAL=100000,AW=34,LW=40,KR=6;
+// Road widths: 4-lane avenues are 160 wide, regular 2-lane streets 80, the canal 110. Every lane is 40 wide.
+const AVX=new Set([2,5,8]),AVY=new Set([3,8]);
+const RWX=Array.from({length:N+1},(_,q)=>AVX.has(q)?160:80),RWY=Array.from({length:N+1},(_,q)=>q===KR?110:AVY.has(q)?160:80);
+const nLanes=w=>w>=150?2:1,laneOff=l=>(l+.5)*LW;
+const VNAME=['Beach Dr','Gull St','Ashby Ave','Cooper St','Linden St','Grand Ave','Foundry St','Orchard St','Harbor Blvd','Quarry St','East End Rd'];
+const HNAME=['North Shore Rd','Pine St','Elm St','Kessler Ave','Union St','Mill St','Ashby Canal','Dock St','Market Blvd','Cedar St','Pier Rd'];
+const BWs=[],BHs=[];{const gen=a=>{const w=Array.from({length:N},()=>rnd(.62,1.45)),sc=N*320/w.reduce((p,q)=>p+q,0);for(let i=0;i<N;i++)a.push(Math.round(w[i]*sc));a[N-1]+=N*320-a.reduce((p,q)=>p+q,0)};gen(BWs);gen(BHs);const sx=RWX.reduce((p,q)=>p+q,0),sy=RWY.reduce((p,q)=>p+q,0);BHs[N-1]+=sx-sy}
+const RX=[0],RY=[0];for(let i=0;i<N;i++){RX.push(RX[i]+RWX[i]+BWs[i]);RY.push(RY[i]+RWY[i]+BHs[i])}
+const WS=RX[N]+RWX[N];
 const CXL=new Int16Array(Math.ceil(WS/8)+2).fill(N),CYL=new Int16Array(Math.ceil(WS/8)+2).fill(N);
 for(let i=0;i<N;i++){for(let x=RX[i];x<RX[i+1];x+=8)CXL[x>>3]=i;for(let y=RY[i];y<RY[i+1];y+=8)CYL[y>>3]=i}
 const cxOf=x=>CXL[clamp(x>>3,0,CXL.length-1)],cyOf=y=>CYL[clamp(y>>3,0,CYL.length-1)];
@@ -21,7 +27,7 @@ const blocks=[],blds=[],grid={},spots=[],alleys=[],lamps=[],props=[],holes=[],hi
 const GAS=new Set();while(GAS.size<3){const i=1+Math.floor(Math.random()*(N-2)),j=1+Math.floor(Math.random()*(N-2));if(!(i===4&&j===4)&&!(i===4&&j===3))GAS.add(i+','+j)}
 const ROOF=['#6b6f7a','#7d5a48','#4d6170','#747058','#5b4e66','#6a4545','#4a5f52','#857d73','#5c5f66'];
 const WALLS=['#b9a68f','#8f8a84','#a0624a','#6f7d8c','#c2b8a3','#7d6b5d','#94503c','#a7a49c'];
-const indQ=[Math.random()<.5,Math.random()<.5],KR=6,canal=[],boats=[],piers=[];
+const indQ=[Math.random()<.5,Math.random()<.5],canal=[],boats=[],piers=[];
 function addB(bl,o){const b=Object.assign({col:pick(ROOF),wall:pick(WALLS),h3:rnd(34,125),seed:Math.random()*1e6|0,ac:[]},o);blds.push(b);grid[bl.i+','+bl.j].push(b);return b}
 function genLot(bl,R0,noTop){const SA=32,AIS=32,DEP=42,SWD=24,x0=R0.x+SA+12,x1=x0+Math.floor((R0.x+R0.w-SA-12-x0)/SWD)*SWD,rows=[],aisles=[];let y=R0.y+4;
  if(noTop){aisles.push(y);y+=AIS}else{rows.push({y,nose:-1});y+=DEP;aisles.push(y);y+=AIS}
@@ -40,7 +46,7 @@ function cityB(bl,inn,splits,minA,h0,h1){let ps=[inn];
    sky:p.w>80&&p.h>50&&Math.random()<.35?{x:rnd(10,p.w-52),y:rnd(10,p.h-32),w:rnd(22,40),h:rnd(12,20)}:null});
   if(b.w>48&&b.h>40)for(let k=0;k<Math.floor(rnd(0,4));k++)b.ac.push({x:rnd(10,b.w-26),y:rnd(10,b.h-22)})}}
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
- const x=RX[i]+R,y=RY[j]+R,w=BWs[i],h=BHs[j],d=hyp(i-(N-1)/2,j-(N-1)/2)/((N-1)/2*1.15),r=Math.random();
+ const x=RX[i]+RWX[i],y=RY[j]+RWY[j],w=BWs[i],h=BHs[j],d=hyp(i-(N-1)/2,j-(N-1)/2)/((N-1)/2*1.15),r=Math.random();
  const ind=(indQ[0]?i>=N-3:i<=2)&&(indQ[1]?j>=N-3:j<=2)&&r<.88;
  let type=GAS.has(i+','+j)?'gas':i===4&&j===4?'down':ind?(Math.random()<.22?'lot':Math.random()<.15?'build':'ind'):d<.36?(r<.1?'plaza':r<.17?'build':'down'):d>.7?(r<.1?'park':r<.15?'field':'res'):(r<.08?'park':r<.13?'lot':r<.19?'build':r<.25?'mall':r<.29?'field':'city');
  const bl={x,y,w,h,i,j,type,park:type==='park',trees:[],fences:[],stalls:[],islands:[]};blocks.push(bl);grid[i+','+j]=[];
@@ -84,8 +90,8 @@ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
    if(rows===2&&rI===0)bl.fences.push([inn.x,inn.y+rh,inn.x+inn.w,inn.y+rh])}}
 }
 
-for(let i=0;i<N;i++){const w={x:RX[i]+R,y:RY[KR],w:BWs[i],h:R,water:1};canal.push(w);grid[i+','+KR].push(w);if(Math.random()<.4)boats.push({seg:w,x:w.x+rnd(30,w.w-30),dir:pick([1,-1]),col:pick(['#f2f2f2','#c4302b','#2a64c4','#e0b12a'])})}
-for(let k=0;k<5;k++)piers.push({x:RX[1+k*2]+R/2-14,len:rnd(110,170)});
+for(let i=0;i<N;i++){const w={x:RX[i]+RWX[i],y:RY[KR],w:BWs[i],h:RWY[KR],water:1};canal.push(w);grid[i+','+KR].push(w);if(Math.random()<.4)boats.push({seg:w,x:w.x+rnd(30,w.w-30),dir:pick([1,-1]),col:pick(['#f2f2f2','#c4302b','#2a64c4','#e0b12a'])})}
+for(let k=0;k<5;k++)piers.push({x:RX[1+k*2]+RWX[1+k*2]/2-14,len:rnd(110,170)});
 for(const bl of blocks){const{w,h}=bl;for(const[cx,cy,dx,dy]of[[0,0,-1,-1],[w,0,1,-1],[0,h,-1,1],[w,h,1,1]]){const x=bl.x+cx-dx*7,y=bl.y+cy-dy*7;lamps.push({x,y,hx:x+dx*11,hy:y+dy*11})}
  if(bl.park||bl.type==='plaza'){for(let k=0;k<3;k++)props.push({k:'bench',x:bl.x+w/2+rnd(-w*.3,w*.3),y:bl.y+h/2+(k%2?40:-40),r:0})}
  if(bl.park)continue;
@@ -95,7 +101,7 @@ for(const bl of blocks){
  if(bl.park)for(let k=0;k<5;k++){const x=bl.x+rnd(30,bl.w-30),y=bl.y+rnd(30,bl.h-30);if(Math.abs(x-bl.x-bl.w/2)>14&&Math.abs(y-bl.y-bl.h/2)>14&&hyp(x-bl.x-bl.w/2,y-bl.y-bl.h/2)>45)hides.push({x,y,k:'bush',r:rnd(0,7)})}
  if(bl.type==='res')for(let k=0;k<3;k++){for(let n=0;n<8;n++){const x=bl.inn.x+rnd(10,bl.inn.w-10),y=bl.inn.y+rnd(10,bl.inn.h-10);if(!inB(x,y)&&![...blds].some(b=>b.house&&x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)){hides.push({x,y,k:'bush',r:rnd(0,7)});break}}}
  if(bl.type==='ind'&&bl.yard)hides.push({x:bl.yard.x+bl.yard.w-12,y:bl.yard.y+bl.yard.h-10,k:'dump',r:0})}
-for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(q!==KR)holes.push({x:RX[i]+R+rnd(40,BWs[i]-40),y:RY[q]+R/2+rnd(-20,20),steam:Math.random()<.2});holes.push({x:RX[q]+R/2+rnd(-20,20),y:RY[i]+R+rnd(40,BHs[i]-40)})}
+for(let q=0;q<=N;q++)for(let i=0;i<N;i++){if(q!==KR)holes.push({x:RX[i]+RWX[i]+rnd(40,BWs[i]-40),y:RY[q]+RWY[q]/2+rnd(-.3,.3)*RWY[q],steam:Math.random()<.2});holes.push({x:RX[q]+RWX[q]/2+rnd(-.3,.3)*RWX[q],y:RY[i]+RWY[i]+rnd(40,BHs[i]-40)})}
 function edgeSpot(b){const i=b.inn,o=11;
  if(b.y+b.h>=i.y+i.h-1)return{x:b.x+b.w/2,y:i.y+i.h+o,side:'s'};
  if(b.y<=i.y+1)return{x:b.x+b.w/2,y:i.y-o,side:'n'};
@@ -128,3 +134,11 @@ function solid(o,r){let hit=0;
    else{const dd=Math.sqrt(d);o.x=cx+dx/dd*r;o.y=cy+dy/dd*r}}}
  return hit}
 
+
+// Name of the street at a point: one road, a corner (A & B), or the nearest road to a sidewalk or building
+function streetAt(x,y){const kx=cxOf(x),ky=cyOf(y),onV=x-RX[kx]<RWX[kx],onH=y-RY[ky]<RWY[ky];
+ if(onV&&onH)return ky===KR?VNAME[kx]+' Bridge':VNAME[kx]+' & '+HNAME[ky];
+ if(onV)return VNAME[kx];if(onH)return ky===KR?HNAME[KR]:HNAME[ky];
+ const dw=x-(RX[kx]+RWX[kx]),de=RX[kx+1]-x,dn=y-(RY[ky]+RWY[ky]),ds=RY[ky+1]-y,m=Math.min(dw,de,dn,ds);
+ return m===dw?VNAME[kx]:m===de?VNAME[kx+1]:m===dn?HNAME[ky]:HNAME[ky+1]}
+const onRoad=(x,y)=>{const kx=cxOf(x),ky=cyOf(y);return x-RX[kx]<RWX[kx]||y-RY[ky]<RWY[ky]||x<0||y<0||x>WS||y>WS};

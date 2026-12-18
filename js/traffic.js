@@ -1,22 +1,44 @@
 // Last Delivery: Traffic lights and car driving and collisions
 // ---------- traffic
-const LOFF=Array.from({length:(N+1)*(N+1)},()=>rnd(0,14));
-const lightOf=(kx,ky,hor)=>{const p=(t+LOFF[kx*(N+1)+ky])%12;return hor?(p<4.8?'g':p<5.8?'y':'r'):(p>=6.1&&p<10.9?'g':p>=10.9&&p<11.8?'y':'r')};
+// Signals: every 3- and 4-way junction has one. Map corners and the canal bridges don't.
+// One cycle: east-west green, yellow, all red, then north-south green, yellow, all red. Avenues get a longer green.
+const YEL=1.8,ALLR=1;
+const hasSig=(kx,ky)=>kx>=0&&ky>=0&&kx<=N&&ky<=N&&ky!==KR&&!((kx===0||kx===N)&&(ky===0||ky===N));
+const SIG=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const gH=RWY[j]>=150?9:5.5,gV=RWX[i]>=150?9:5.5,C=gH+gV+2*(YEL+ALLR);SIG[i*(N+1)+j]={gH,gV,C,off:(i*3.1+j*1.7)%C}}
+const lightOf=(kx,ky,hor)=>{if(!hasSig(kx,ky))return'g';const S=SIG[kx*(N+1)+ky],p=(t+S.off)%S.C;
+ if(hor)return p<S.gH?'g':p<S.gH+YEL?'y':'r';const v=p-(S.gH+YEL+ALLR);return v>=0&&v<S.gV?'g':v>=S.gV&&v<S.gV+YEL?'y':'r'};
+const sigLeft=(kx,ky,hor)=>{const S=SIG[kx*(N+1)+ky],p=(t+S.off)%S.C;if(hor)return S.gH+YEL-p;const v=p-(S.gH+YEL+ALLR);return S.gV+YEL-v};
+// Pull around a parked, abandoned or wrecked car: change lanes on an avenue, or use the oncoming lane on a street when it's clear
+function roadLat(c,hor){const kx=cxOf(c.x),ky=cyOf(c.y),w=hor?RWY[ky]:RWX[kx],cen=hor?RY[ky]+w/2:RX[kx]+w/2,inI=c.x-RX[kx]<RWX[kx]&&c.y-RY[ky]<RWY[ky];return{w,cen,inI}}
+function passLogic(c,blk,k,ux,uy,hor){const rx=-uy,ry=ux,L=roadLat(c,hor);
+ if(blk&&((!blk.drv&&Math.abs(blk.v)<.2)||blk.wreck))c.bt=(c.bt||0)+k/60;else c.bt=0;
+ if(c.bt>1.5&&c.lt===undefined&&!c.turn&&!L.inI){const n=nLanes(L.w),lat=(c.x-(hor?0:L.cen))*rx+(c.y-(hor?L.cen:0))*ry,ln=Math.abs(lat)>LW?1:0,tgt=n>1?laneOff(1-ln):-laneOff(0);
+  let clear=true;for(const o of cars){if(o===c||o===blk)continue;const dx=o.x-c.x,dy=o.y-c.y,f=dx*ux+dy*uy,sd=(o.x-(hor?0:L.cen))*rx+(o.y-(hor?L.cen:0))*ry;if(f>-30&&f<240&&Math.abs(sd-tgt)<26){clear=false;break}}
+  if(clear){c.lt=tgt;c.pass=n>1?null:blk;c.bt=0}}
+ if(c.lt!==undefined){const lat=(c.x-(hor?0:L.cen))*rx+(c.y-(hor?L.cen:0))*ry,dl=clamp(c.lt-lat,-.9*k,.9*k);if(!L.inI){c.x+=rx*dl;c.y+=ry*dl}
+  if(c.pass){const f=(c.pass.x-c.x)*ux+(c.pass.y-c.y)*uy;if(f<-(c.len+c.pass.len)/2-8||c.pass.gone){c.lt=laneOff(0);c.pass=null}}
+  else if(Math.abs(c.lt-lat)<.6)c.lt=undefined}}
 function npcDrive(c,k){let want=c.panic>0?5.2:c.base;if(c.panic>0)c.panic-=k/60;
  const ux=Math.cos(c.a),uy=Math.sin(c.a),hor=Math.abs(ux)>Math.abs(uy),dir=hor?Math.sign(ux):Math.sign(uy);
  if(c.panic<=0){const chk=o=>{const dx=o.x-c.x,dy=o.y-c.y,f=dx*ux+dy*uy,s=Math.abs(-dx*uy+dy*ux);return f>0&&f<c.len/2+(o.len||12)/2+24&&s<c.wid/2+(o.wid||10)/2+2};
-  for(const o of cars)if(o!==c&&chk(o)){want=0;break}
-  if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;break}
+  let blk=null;for(const o of cars)if(o!==c&&o!==c.pass&&chk(o)){want=0;blk=o;break}
+  passLogic(c,blk,k,ux,uy,hor);
+  if(want)for(const p of peds)if(!p.dead&&chk(p)){want=0;
+   // someone loitering in the road: after a few seconds (and a honk) they step back onto the sidewalk
+   if(c.pb===p)c.pbt+=k/60;else{c.pb=p;c.pbt=0}if(c.pbt>3&&!p.cop&&!p.cross&&!p.moving){if(c.pbt<3.1)horn(c.x,c.y);if(c.pbt>4.5){p.beh='walk';p.blk=null;attachRing(p);c.pbt=0}}break}
   if(want&&chk(P.car||P))want=0;
-  if(want&&!c.turn){const pos=hor?c.x:c.y,arr=hor?RX:RY;let bq=-1,bd=1e9;for(let q=0;q<=N;q++){const edge=dir>0?arr[q]-19:arr[q]+R+19,d=(edge-pos)*dir-c.len/2;if(d>-2&&d<bd){bd=d;bq=q}}
-   if(bq>=0&&bd<60){const other=hor?cyOf(c.y):cxOf(c.x),s=lightOf(hor?bq:other,hor?other:bq,hor);if(s==='r'||(s==='y'&&bd>14))want=Math.min(want,bd<4?0:(bd-4)*.07)}}}
+  if(want&&!c.turn){const pos=hor?c.x:c.y,arr=hor?RX:RY;let bq=-1,bd=1e9;for(let q=0;q<=N;q++){const edge=dir>0?arr[q]-19:arr[q]+(hor?RWX:RWY)[q]+19,d=(edge-pos)*dir-c.len/2;if(d>-2&&d<bd){bd=d;bq=q}}
+   if(bq>=0&&bd<60){const other=hor?cyOf(c.y):cxOf(c.x),s=lightOf(hor?bq:other,hor?other:bq,hor);if(s==='r'||(s==='y'&&bd>c.v*c.v*2+3))want=Math.min(want,bd<4?0:(bd-4)*.07)}}}
  c.v+=clamp(want-c.v,-.25*k,.08*k);
  const kx=cxOf(c.x),ky=cyOf(c.y);
- if(c.x-RX[kx]<R&&c.y-RY[ky]<R&&kx<=N&&ky<=N){const key=kx*100+ky;if(c.ik!==key){c.ik=key;const r=Math.random(),d=[hor?dir:0,hor?0:dir],rt=[-d[1],d[0]];let ch=null;
-   const ok=dd=>{const nx=kx+dd[0],ny=ky+dd[1];return!(nx<0||ny<0||nx>N||ny>N||(dd[1]===0&&ky===KR))},R1={d2:rt,tg:-R/4},L1={d2:[-rt[0],-rt[1]],tg:R/4};
-   if(!ok(d)){const c2=[R1,L1].filter(o=>ok(o.d2));if(c2.length)ch=pick(c2);else c.gone=1}else if(r<.22&&ok(R1.d2))ch=R1;else if(r<.42&&ok(L1.d2))ch=L1;
-   if(ch){ch.d=d;ch.cx=RX[kx]+R/2;ch.cy=RY[ky]+R/2;c.turn=ch}}}
- if(c.turn){const T=c.turn,along=(c.x-T.cx)*T.d[0]+(c.y-T.cy)*T.d[1];if(along>=T.tg){const pd=(c.x-T.cx)*T.d2[0]+(c.y-T.cy)*T.d2[1];c.x=T.cx+T.d[0]*T.tg+T.d2[0]*pd;c.y=T.cy+T.d[1]*T.tg+T.d2[1]*pd;c.a=Math.atan2(T.d2[1],T.d2[0]);c.turn=null}}
+ if(c.x-RX[kx]<RWX[kx]&&c.y-RY[ky]<RWY[ky]&&kx<=N&&ky<=N){const key=kx*100+ky;if(c.ik!==key){c.ik=key;const r=Math.random(),d=[hor?dir:0,hor?0:dir],rt=[-d[1],d[0]];let ch=null;
+   // Which lane am I in? Outer lane may turn right, inner lane may turn left, both may go straight
+   const myW=hor?RWY[ky]:RWX[kx],myC=hor?RY[ky]+myW/2:RX[kx]+myW/2,lat=Math.abs((hor?c.y:c.x)-myC),ln=nLanes(myW)>1&&lat>LW?1:0,outer=ln===nLanes(myW)-1,inner=ln===0;
+   const xW=hor?RWX[kx]:RWY[ky],xn=nLanes(xW),R1={d2:rt,tg:-laneOff(xn-1)},L1={d2:[-rt[0],-rt[1]],tg:laneOff(0)};
+   const ok=dd=>{const nx=kx+dd[0],ny=ky+dd[1];return!(nx<0||ny<0||nx>N||ny>N||(dd[1]===0&&ky===KR))};
+   if(!ok(d)){const c2=[R1,L1].filter(o=>ok(o.d2));if(c2.length)ch=pick(c2);else c.gone=1}else if(outer&&r<.22&&ok(R1.d2))ch=R1;else if(inner&&r>.78&&ok(L1.d2))ch=L1;
+   if(ch){ch.d=d;ch.cx=RX[kx]+RWX[kx]/2;ch.cy=RY[ky]+RWY[ky]/2;c.turn=ch}}}
+ if(c.turn){const T=c.turn,along=(c.x-T.cx)*T.d[0]+(c.y-T.cy)*T.d[1];if(along>=T.tg){const pd=(c.x-T.cx)*T.d2[0]+(c.y-T.cy)*T.d2[1];c.x=T.cx+T.d[0]*T.tg+T.d2[0]*pd;c.y=T.cy+T.d[1]*T.tg+T.d2[1]*pd;c.a=Math.atan2(T.d2[1],T.d2[0]);c.turn=null;c.lt=undefined;c.pass=null}}
  if((c.x<40||c.y<40||c.x>WS-40||c.y>WS-40)&&hyp(c.x-P.x,c.y-P.y)>500)c.gone=1}
 function playerDrive(c,k){const mxv=({van:5.6,cop:7.3,sport:7.9,truck:4.8,bus:4.4,compact:6.2,suv:6.4,pickup:6.3,taxi:6.6}[c.type]||6.6)*(PERK()==='driver'?1.07:1)*(fx_on('rush')?1.12:1),m=hyp(inp.jx,inp.jy),hand=PERK()==='driver'?1.2:1;
  if(m>.15){const ta=Math.atan2(inp.jy,inp.jx),d=ad(c.a,ta);

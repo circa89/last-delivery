@@ -134,7 +134,7 @@ function populate(){const st=stars();
  peds=peds.filter(p=>!p.dead&&(p.keep||hyp(p.x-P.x,p.y-P.y)<1200));
  cars=cars.filter(c=>c===P.car||(c.van&&!c.wreck)||c.keep||(c.parked&&!(c.wreck&&c.wt<=0))||(!c.gone&&hyp(c.x-P.x,c.y-P.y)<1300&&!(c.wreck&&c.wt<=0)));
  let civ=0,cops=0,traffic=0,cc=0;for(const p of peds){if(p.cop)cops++;else if(!p.foe)civ++}for(const c of cars){if(c.drv==='cop')cc++;else if(c.drv==='npc')traffic++}
- if(civ<40){const q=walkPt(520,1000);if(q){const r=Math.random();if(r<.08){for(let n=0;n<3;n++)peds.push(mkPed(q.x+rnd(-12,12),q.y+rnd(-12,12),{beh:'group',gx:q.x,gy:q.y}))}else peds.push(mkPed(q.x,q.y,{beh:r<.62?'walk':r<.74?'idle':r<.86?'phone':'jog'}))}}
+ if(civ<40){const q=walkPt(520,1000);if(q){const r=Math.random();if(r<.08){for(let n=0;n<3;n++){let gx=q.x+rnd(-12,12),gy=q.y+rnd(-12,12);if(onRoad(gx,gy)||inB(gx,gy)){gx=q.x+rnd(-3,3);gy=q.y+rnd(-3,3)}peds.push(mkPed(gx,gy,{beh:'group',gx:q.x,gy:q.y}))}}else peds.push(mkPed(q.x,q.y,{beh:r<.62?'walk':r<.74?'idle':r<.86?'phone':'jog'}))}}
  if(traffic<16){const q=roadPt(600,1100);if(q&&clearAt(q.x,q.y))cars.push(mkCar(q.x,q.y,q.a,{v:2.5}))}
  const wantC=st?Math.min(st*2,10):2;
  if(cops<wantC&&(st||Math.random()<.01)){const q=walkPt(520,850);if(q)peds.push(mkCop(q.x,q.y,{alert:0}))}

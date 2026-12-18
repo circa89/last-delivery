@@ -90,23 +90,7 @@ function draw(dt){frame++;litWins=[];
  const wx0=Math.max(0,x0),wy0=Math.max(0,y0),wx1=Math.min(WS,x1),wy1=Math.min(WS,y1);
  drawShore(visR);
  if(wx1>wx0&&wy1>wy0){ctx.fillStyle='#6d6a63';ctx.fillRect(wx0-6,wy0-6,wx1-wx0+12,wy1-wy0+12);ctx.fillStyle=PAT.asp;ctx.fillRect(wx0,wy0,wx1-wx0,wy1-wy0)}
- ctx.lineWidth=2;ctx.strokeStyle='rgba(235,235,225,.55)';ctx.beginPath();
- for(let q=0;q<=N;q++){const cy0=RY[q],cx0=RX[q];
-  for(let i=0;i<N;i++){const a=RX[i]+R,b=RX[i+1],a2=RY[i]+R,b2=RY[i+1];
-   if(q!==KR&&cy0+R>y0&&cy0<y1&&!(b<x0||a>x1)){ctx.moveTo(a,cy0+7);ctx.lineTo(b,cy0+7);ctx.moveTo(a,cy0+R-7);ctx.lineTo(b,cy0+R-7)}
-   if(cx0+R>x0&&cx0<x1&&!(b2<y0||a2>y1)){ctx.moveTo(cx0+7,a2);ctx.lineTo(cx0+7,b2);ctx.moveTo(cx0+R-7,a2);ctx.lineTo(cx0+R-7,b2)}}}
- ctx.stroke();
- ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();
- for(let q=0;q<=N;q++){const cy0=RY[q]+R/2,cx0=RX[q]+R/2;
-  if(q!==KR&&cy0>y0&&cy0<y1)for(let i=0;i<N;i++){const a=RX[i]+R,b=RX[i+1];if(b<x0||a>x1)continue;ctx.moveTo(a+22,cy0);ctx.lineTo(b-22,cy0)}
-  if(cx0>x0&&cx0<x1)for(let j=0;j<N;j++){const a=RY[j]+R,b=RY[j+1];if(b<y0||a>y1)continue;ctx.moveTo(cx0,a+22);ctx.lineTo(cx0,b-22)}}
- ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='rgba(240,240,232,.6)';
- for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j];if(!visR(ix-20,iy-20,R+40,R+40))continue;
-  for(let s=ix+10;s<ix+R-10;s+=11){ctx.fillRect(s,iy-15,6,11);ctx.fillRect(s,iy+R+4,6,11)}
-  if(j!==KR)for(let s=iy+10;s<iy+R-10;s+=11){ctx.fillRect(ix-15,s,11,6);ctx.fillRect(ix+R+4,s,11,6)}}
- ctx.fillStyle='rgba(245,245,240,.85)';for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j];if(!visR(ix-30,iy-30,R+60,R+60))continue;
-  if(j!==KR){if(i>0)ctx.fillRect(ix-20,iy+R/2+2,3,R/2-4);if(i<N)ctx.fillRect(ix+R+17,iy+2,3,R/2-4)}if(j>0)ctx.fillRect(ix+2,iy-20,R/2-4,3);if(j<N)ctx.fillRect(ix+R/2+2,iy+R+17,R/2-4,3)}
+ drawRoads(x0,x1,y0,y1,visR);
  drawCanal(visR,vis);
  for(const m of holes)if(vis(m.x,m.y)){ctx.fillStyle='#232328';ctx.beginPath();ctx.arc(m.x,m.y,8,0,7);ctx.fill();ctx.strokeStyle='#55565c';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle='rgba(90,90,96,.6)';ctx.lineWidth=.8;ctx.beginPath();for(let o=-5;o<=5;o+=2.5){ctx.moveTo(m.x-5,m.y+o);ctx.lineTo(m.x+5,m.y+o)}ctx.stroke()}
  for(const bl of blocks){const{w,h,inn}=bl;if(!visR(bl.x-8,bl.y-8,w+16,h+16))continue;
@@ -259,10 +243,62 @@ function drawHeli(h){ctx.save();ctx.translate(h.x+24,h.y+30);ctx.rotate(h.a);ctx
 function drawFlocks(flying,vis){for(const f of flocks){if(!!f.fly!==flying||!vis(f.x,f.y))continue;for(const b of f.b){const x=f.x+b.dx,y=f.y+b.dy;
   if(f.fly){const sc=1+f.ft*1.2,fl=Math.sin(t*30+b.ph)*3*sc;ctx.globalAlpha=clamp(1-f.ft/2.5,0,1);ctx.strokeStyle=b.c;ctx.lineWidth=1.6*sc;ctx.beginPath();ctx.moveTo(x-4*sc,y+fl);ctx.lineTo(x,y);ctx.lineTo(x+4*sc,y+fl);ctx.stroke();ctx.globalAlpha=1}
   else{const bob=Math.max(0,Math.sin(b.ph))*1.4;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+1,y+1.5,3,2,b.a,0,7);ctx.fill();ctx.save();ctx.translate(x,y);ctx.rotate(b.a);ctx.fillStyle=b.c;ctx.beginPath();ctx.ellipse(0,0,3.4,2.3,0,0,7);ctx.fill();ctx.fillStyle='#4a6b5a';ctx.beginPath();ctx.arc(2.6+bob,0,1.5,0,7);ctx.fill();ctx.fillStyle='#e0a030';ctx.fillRect(3.8+bob,-.4,1,.8);ctx.restore()}}}}
-function drawSignals(visR){for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j];if(!visR(ix-10,iy-10,R+20,R+20))continue;
- for(const[px,py,hor]of[[ix-6,iy-6,1],[ix+R+6,iy+R+6,1],[ix+R+6,iy-6,0],[ix-6,iy+R+6,0]]){const s=lightOf(i,j,hor);ctx.fillStyle='#1a1a1e';ctx.fillRect(px-3,py-6,6,12);ctx.fillStyle=s==='r'?'#ff3030':'#3a1010';ctx.beginPath();ctx.arc(px,py-3.4,1.6,0,7);ctx.fill();ctx.fillStyle=s==='y'?'#ffc030':'#3a3010';ctx.beginPath();ctx.arc(px,py,1.6,0,7);ctx.fill();ctx.fillStyle=s==='g'?'#40ff70':'#103a18';ctx.beginPath();ctx.arc(px,py+3.4,1.6,0,7);ctx.fill()}}}
-function glowSignals(visR,gs){for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j];if(!visR(ix-10,iy-10,R+20,R+20))continue;
- for(const[px,py,hor]of[[ix-6,iy-6,1],[ix+R+6,iy+R+6,1],[ix+R+6,iy-6,0],[ix-6,iy+R+6,0]]){const s=lightOf(i,j,hor);gs(s==='r'?'rgba(255,40,40,1)':s==='y'?'rgba(255,190,40,1)':'rgba(60,255,110,1)',px,py+(s==='r'?-3.4:s==='y'?0:3.4),12,.7)}}}
+// Mast-arm signals: a pole on the far right corner of each approach, an arm over its lanes, one head per lane
+const SGH=()=>44*HT/SQ;
+function sigArms(i,j){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j],cx=ix+wv/2,cy=iy+wh/2,out=[];
+ // [travel dir, approach exists, my road width, cross road width, is horizontal, cross street name]
+ for(const[dx,dy,has]of[[1,0,i>0],[-1,0,i<N],[0,1,j>0],[0,-1,j<N]]){if(!has)continue;const hor=dx!==0,myW=hor?wh:wv,xW=hor?wv:wh,rx=-dy,ry=dx;
+  const far=xW/2+7,side=myW/2+7,px=cx+dx*far+rx*side,py=cy+dy*far+ry*side,n=nLanes(myW),heads=[];
+  for(let l=0;l<n;l++){const lo=laneOff(l);heads.push([cx+dx*(far-2)+rx*lo,cy+dy*(far-2)+ry*lo])}
+  out.push({px,py,ex:cx+dx*(far-2)+rx*4,ey:cy+dy*(far-2)+ry*4,heads,hor,name:hor?VNAME[i]:HNAME[j]})}
+ return out}
+const SARM=[];for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)SARM[i*(N+1)+j]=hasSig(i,j)?sigArms(i,j):null;
+function drawSignals(visR){const h=SGH();ctx.lineCap='round';
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;const ix=RX[i],iy=RY[j];if(!visR(ix-30,iy-30-h,RWX[i]+60,RWY[j]+60+h))continue;
+  for(const m of A){ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(m.px+5,m.py+6);ctx.lineTo(m.ex+5,m.ey+6);ctx.stroke()}
+  for(const m of A){const s=lightOf(i,j,m.hor);
+   ctx.fillStyle='#1d1d21';ctx.beginPath();ctx.arc(m.px,m.py,3.2,0,7);ctx.fill();
+   ctx.strokeStyle='#3a3b40';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(m.px,m.py);ctx.lineTo(m.px,m.py-h);ctx.lineTo(m.ex,m.ey-h);ctx.stroke();
+   for(const[hx,hy]of m.heads){const y=hy-h;ctx.fillStyle='#16161a';ctx.fillRect(hx-3.2,y-1,6.4,15);ctx.fillStyle='#d7b40a';ctx.fillRect(hx-3.2,y-1,6.4,1.4);
+    ctx.fillStyle=s==='r'?'#ff3a30':'#401412';ctx.beginPath();ctx.arc(hx,y+3,1.8,0,7);ctx.fill();
+    ctx.fillStyle=s==='y'?'#ffc22e':'#3d3010';ctx.beginPath();ctx.arc(hx,y+7.2,1.8,0,7);ctx.fill();
+    ctx.fillStyle=s==='g'?'#3dff7a':'#10381c';ctx.beginPath();ctx.arc(hx,y+11.4,1.8,0,7);ctx.fill()}
+   // street name blade on the arm, for the street you're about to cross
+   const mx2=(m.px*.62+m.ex*.38),my2=(m.py*.62+m.ey*.38)-h-7;ctx.font='700 6px Rubik,system-ui,sans-serif';const tw=ctx.measureText(m.name).width+6;
+   ctx.fillStyle='#1d6b3a';ctx.fillRect(mx2-tw/2,my2-4.5,tw,9);ctx.strokeStyle='#e8efe8';ctx.lineWidth=.7;ctx.strokeRect(mx2-tw/2+.8,my2-3.7,tw-1.6,7.4);ctx.fillStyle='#fff';ctx.fillText(m.name,mx2,my2+.3)}}
+ ctx.lineCap='butt'}
+function glowSignals(visR,gs){const h=SGH();for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const A=SARM[i*(N+1)+j];if(!A)continue;if(!visR(RX[i]-30,RY[j]-30-h,RWX[i]+60,RWY[j]+60+h))continue;
+ for(const m of A){const s=lightOf(i,j,m.hor),col=s==='r'?'rgba(255,40,40,1)':s==='y'?'rgba(255,190,40,1)':'rgba(60,255,110,1)',oy=s==='r'?3:s==='y'?7.2:11.4;
+  for(const[hx,hy]of m.heads){gs(col,hx,hy-h+oy,11,.7);gs(col,hx,hy+6,22,.16)}}}}
+// Road surface markings
+function drawRoads(x0,x1,y0,y1,visR){
+ // curb edge lines
+ ctx.lineWidth=2;ctx.strokeStyle='rgba(235,235,225,.55)';ctx.beginPath();
+ for(let q=0;q<=N;q++){const ry=RY[q],hw=RWY[q],rx=RX[q],vw=RWX[q];
+  for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1],a2=RY[i]+RWY[i],b2=RY[i+1];
+   if(q!==KR&&ry+hw>y0&&ry<y1&&!(b<x0||a>x1)){ctx.moveTo(a,ry+7);ctx.lineTo(b,ry+7);ctx.moveTo(a,ry+hw-7);ctx.lineTo(b,ry+hw-7)}
+   if(rx+vw>x0&&rx<x1&&!(b2<y0||a2>y1)){ctx.moveTo(rx+7,a2);ctx.lineTo(rx+7,b2);ctx.moveTo(rx+vw-7,a2);ctx.lineTo(rx+vw-7,b2)}}}
+ ctx.stroke();
+ // centre lines: dashed yellow on streets, double solid yellow on avenues
+ ctx.strokeStyle='#d9bf4a';ctx.lineWidth=2.5;ctx.setLineDash([16,14]);ctx.beginPath();
+ const seg=(hor,q,c)=>{if(hor){for(let i=0;i<N;i++){const a=RX[i]+RWX[i],b=RX[i+1];if(b<x0||a>x1)continue;ctx.moveTo(a+22,c);ctx.lineTo(b-22,c)}}else for(let j=0;j<N;j++){const a=RY[j]+RWY[j],b=RY[j+1];if(b<y0||a>y1)continue;ctx.moveTo(c,a+22);ctx.lineTo(c,b-22)}};
+ for(let q=0;q<=N;q++){if(q!==KR&&nLanes(RWY[q])===1)seg(1,q,RY[q]+RWY[q]/2);if(nLanes(RWX[q])===1)seg(0,q,RX[q]+RWX[q]/2)}
+ ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.8;ctx.beginPath();
+ for(let q=0;q<=N;q++){if(nLanes(RWY[q])>1)for(const o of[-2.2,2.2])seg(1,q,RY[q]+RWY[q]/2+o);if(nLanes(RWX[q])>1)for(const o of[-2.2,2.2])seg(0,q,RX[q]+RWX[q]/2+o)}
+ ctx.stroke();
+ // white dashed lane dividers on avenues
+ ctx.strokeStyle='rgba(240,240,232,.75)';ctx.lineWidth=2;ctx.setLineDash([12,16]);ctx.beginPath();
+ for(let q=0;q<=N;q++){if(nLanes(RWY[q])>1)for(const o of[-LW,LW])seg(1,q,RY[q]+RWY[q]/2+o);if(nLanes(RWX[q])>1)for(const o of[-LW,LW])seg(0,q,RX[q]+RWX[q]/2+o)}
+ ctx.stroke();ctx.setLineDash([]);
+ // crosswalks only where there's a sidewalk on both sides and a signal to cross with
+ ctx.fillStyle='rgba(240,240,232,.6)';
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-20,iy-20,wv+40,wh+40))continue;
+  const vOk=i>0&&i<N,hOk=j>0&&j<N;
+  if(vOk){if(j>0)for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy-15,6,11);if(j<N)for(let s=ix+10;s<ix+wv-10;s+=11)ctx.fillRect(s,iy+wh+4,6,11)}
+  if(hOk){if(i>0)for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix-15,s,11,6);if(i<N)for(let s=iy+10;s<iy+wh-10;s+=11)ctx.fillRect(ix+wv+4,s,11,6)}}
+ // stop bars across the approach lanes of every signal
+ ctx.fillStyle='rgba(245,245,240,.85)';for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const ix=RX[i],iy=RY[j],wv=RWX[i],wh=RWY[j];if(!hasSig(i,j)||!visR(ix-30,iy-30,wv+60,wh+60))continue;
+  if(i>0)ctx.fillRect(ix-20,iy+wh/2+2,3,wh/2-4);if(i<N)ctx.fillRect(ix+wv+17,iy+2,3,wh/2-4);if(j>0)ctx.fillRect(ix+2,iy-20,wv/2-4,3);if(j<N)ctx.fillRect(ix+wv/2+2,iy+wh+17,wv/2-4,3)}}
 function drawMarker(m){const pul=1+Math.sin(t*5)*.15;ctx.strokeStyle='#ffd23a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,26*pul,0,7);ctx.stroke();ctx.fillStyle='rgba(255,210,58,.2)';ctx.fill();
  ctx.fillStyle='#ffd23a';ctx.beginPath();const by=m.y-40-Math.abs(Math.sin(t*3))*8;ctx.moveTo(m.x-9,by-10);ctx.lineTo(m.x+9,by-10);ctx.lineTo(m.x,by+4);ctx.closePath();ctx.fill();ctx.strokeStyle='#1b1820';ctx.lineWidth=1.5;ctx.stroke()}
 function bubble(text,sx,sy,col){ctx.font='600 12px Rubik,system-ui,sans-serif';const w=ctx.measureText(text).width+14,h=22,x=clamp(sx-w/2,4,W-w-4),y=sy-h-14;ctx.fillStyle=col||'rgba(255,255,255,.94)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,8);else ctx.rect(x,y,w,h);ctx.fill();
@@ -301,9 +337,9 @@ function drawCanal(visR,vis){for(const w of canal){if(!visR(w.x,w.y,w.w,w.h))con
   ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.2;ctx.beginPath();for(let k=0;k<4;k++){const yy=w.y+20+k*22;for(let x=w.x+((t*12+k*30)%40)-40;x<w.x+w.w;x+=40){ctx.moveTo(Math.max(w.x,x),yy);ctx.quadraticCurveTo(x+10,yy-3,Math.min(w.x+w.w,x+20),yy)}}ctx.stroke();
   ctx.fillStyle='#8f8a80';ctx.fillRect(w.x,w.y,w.w,6);ctx.fillRect(w.x,w.y+w.h-6,w.w,6);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(w.x,w.y+6,w.w,4)}
  for(const b of boats){const w=b.seg;if(vis(b.x,w.y+w.h/2))drawBoat(b.x,w.y+w.h/2+Math.sin(t+b.x)*3,b.dir>0?0:Math.PI,b.col,1)}
- for(let i=0;i<=N;i++){const ix=RX[i],y0=RY[KR];if(!visR(ix-10,y0-10,R+20,R+20))continue;ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(ix-4,y0,4,R);ctx.fillRect(ix+R,y0,4,R);
-  for(const x of[ix+1,ix+R-5]){ctx.fillStyle='#b8b3a8';ctx.fillRect(x,y0-4,4,R+8);ctx.fillStyle='#6d6a63';for(let y=y0;y<y0+R;y+=12)ctx.fillRect(x-1,y,6,3)}
-  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ix+6,y0+R*.5);ctx.lineTo(ix+R-6,y0+R*.5);ctx.stroke()}}
+ for(let i=0;i<=N;i++){const ix=RX[i],y0=RY[KR],bw=RWX[i],bh=RWY[KR];if(!visR(ix-10,y0-10,bw+20,bh+20))continue;ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(ix-4,y0,4,bh);ctx.fillRect(ix+bw,y0,4,bh);
+  for(const x of[ix+1,ix+bw-5]){ctx.fillStyle='#b8b3a8';ctx.fillRect(x,y0-4,4,bh+8);ctx.fillStyle='#6d6a63';for(let y=y0;y<y0+bh;y+=12)ctx.fillRect(x-1,y,6,3)}
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ix+6,y0+bh*.5);ctx.lineTo(ix+bw-6,y0+bh*.5);ctx.stroke()}}
 function mini(){const s=192/1300,px=P.car?P.car.x:P.x,py=P.car?P.car.y:P.y;
  mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#2b5d7a';mx.fillRect(0,0,192,192);
  mx.setTransform(s,0,0,s,96-px*s,96-py*s);mx.fillStyle='#45464e';mx.fillRect(0,0,WS,WS);mx.fillStyle='#2b5d7a';for(const w of canal)mx.fillRect(w.x,w.y,w.w,w.h);

@@ -17,15 +17,16 @@ function mkCar(x,y,a,o){o=o||{};const ty=o.type||(o.cop?'cop':o.van?'van':o.spor
 function mkPed(x,y,o){return Object.assign({x,y,a:rnd(0,7),hp:40,cop:0,alert:0,col:pick(['#e05a47','#3b7dd8','#f0c33c','#4bb07a','#d6d6d6','#9b59b6','#e8833a','#333','#c74d8a']),skin:pick(SKIN),hair:pick(['#2a1a10','#4a2c17','#111','#a8742e','#d9c08a','#5a2a1a','#777']),panic:0,tm:0,cd:rnd(.5,1.5),wob:rnd(0,7),moving:0,beh:'walk'},o||{})}
 const mkCop=(x,y,o)=>mkPed(x,y,Object.assign({cop:1,hp:60,col:'#1d3f8a'},o||{}));
 function clearAt(x,y){for(const c of cars)if(hyp(c.x-x,c.y-y)<70)return false;return true}
-function roadPt(minD,maxD){for(let n=0;n<30;n++){const h=Math.random()<.5,k=Math.floor(Math.random()*(N+1)),dir=Math.random()<.5?1:-1,c=(h?RY:RX)[k]+R/2,al=rnd(R,WS-R);if(h&&k===KR)continue;
-  let x,y,a;if(h){x=al;y=c+dir*R/4;a=dir>0?0:Math.PI}else{x=c-dir*R/4;y=al;a=dir>0?Math.PI/2:-Math.PI/2}
+function roadPt(minD,maxD){for(let n=0;n<30;n++){const h=Math.random()<.5,k=Math.floor(Math.random()*(N+1)),dir=Math.random()<.5?1:-1,rw=(h?RWY:RWX)[k],c=(h?RY:RX)[k]+rw/2,al=rnd(120,WS-120);if(h&&k===KR)continue;
+  {const ar=h?RX:RY,aw=h?RWX:RWY;let bad=0;for(let q=0;q<=N;q++)if(al>ar[q]-45&&al<ar[q]+aw[q]+45){bad=1;break}if(bad)continue}
+  const lo=laneOff(nLanes(rw)>1&&Math.random()<.5?1:0);let x,y,a;if(h){x=al;y=c+dir*lo;a=dir>0?0:Math.PI}else{x=c-dir*lo;y=al;a=dir>0?Math.PI/2:-Math.PI/2}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD)return{x,y,a}}return null}
 function walkPt(minD,maxD){for(let n=0;n<30;n++){const bl=pick(blocks),s=Math.floor(Math.random()*4),of=rnd(5,SW-5),{w,h}=bl,al=rnd(0,s<2?w:h);let x,y;
   if(bl.park||bl.type==='plaza'){x=bl.x+rnd(10,w-10);y=bl.y+rnd(10,h-10)}else if(s===0){x=bl.x+al;y=bl.y+of}else if(s===1){x=bl.x+al;y=bl.y+h-of}else if(s===2){x=bl.x+of;y=bl.y+al}else{x=bl.x+w-of;y=bl.y+al}
   const d=hyp(x-P.x,y-P.y);if(d>minD&&d<maxD&&!inB(x,y))return{x,y}}return null}
 
 function reset(full){
- const vy=RY[4]+R/2+R/4,vx=RX[4]+R+90,old=P;
+ const vy=RY[4]+RWY[4]/2+laneOff(0),vx=RX[4]+RWX[4]+90,old=P;
  P={x:vx,y:vy+34,a:-Math.PI/2,hp:100,ar:0,car:null,wpn:['fists','pistol'],wi:1,ammo:{pistol:full?48:24,smg:0,shotgun:0,rocket:0},thr:{grenade:full?2:0,molotov:full?1:0},tk:'grenade',tcd:0,cd:0,hid:0,still:0,robT:0,hurtT:0,wob:0,moving:0,eff:{},
   fit:!full&&old?old.fit:-1,owned:!full&&old?old.owned:[],inv:!full&&old?old.inv:{},lastShot:-99,unseenT:99};
  cars=[mkCar(vx,vy,0,{drv:null,van:1,col:'#f4efe6',hp:140})];peds=[];bul=[];nades=[];fx=[];drops=[];fires=[];pendXp=[];heli=null;heliCD=0;flocks=[];heat=0;lastCrime=-99;
@@ -34,7 +35,7 @@ function reset(full){
  for(let n=0;n<12;n++){const q=roadPt(160,900);if(q&&clearAt(q.x,q.y))cars.push(mkCar(q.x,q.y,q.a,{v:2.5}))}
  for(const bl of blocks){for(const st of bl.stalls)if(Math.random()<(bl.type==='mall'?.55:.42))cars.push(mkCar(st.x,st.y,st.a,{drv:null,parked:1}));for(const st of bl.dstalls||[])cars.push(mkCar(st.x,st.y,st.a,{drv:null,parked:1}))}
  cam.x=P.x;cam.y=P.y;lastH=''}
-function mkItems(){itemSpots=[{x:RX[4]+R+40,y:RY[4]+R+12,k:'smg',t:0},{x:RX[4]+R+150,y:RY[4]+R+12,k:'shotgun',t:0}];
+function mkItems(){itemSpots=[{x:RX[4]+RWX[4]+40,y:RY[4]+RWY[4]+12,k:'smg',t:0},{x:RX[4]+RWX[4]+150,y:RY[4]+RWY[4]+12,k:'shotgun',t:0}];
  const kinds='grenade grenade grenade grenade molotov molotov molotov molotov smg smg smg smg smg smg shotgun shotgun shotgun shotgun shotgun rocket rocket rocket health health health health health health health armor armor armor armor armor'.split(' ');
  for(const k of kinds){const q=walkPt(250,1e9);if(q)itemSpots.push({...q,k,t:0})}}
 
