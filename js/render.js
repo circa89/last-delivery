@@ -56,20 +56,21 @@ function drawBld(b,cx,cy){const lift0=b.h3*HT/SQ,tg=P.car||P,hide=mode!=='title'
  const A=[b.x,b.y],Bp=[b.x+b.w,b.y],C=[b.x+b.w,b.y+b.h],D=[b.x,b.y+b.h],a=[rx,ry],bb=[rx+rw,ry],c=[rx+rw,ry+rh],d=[rx,ry+rh];
  if(cx<b.x)wallQ(A,D,a,d,shade(b.wall,-.22),F,b.seed,2,b.wall);
  if(cx>b.x+b.w)wallQ(Bp,C,bb,c,shade(b.wall,-.4),F,b.seed,3,b.wall);
- wallQ(D,C,d,c,shade(b.wall,-.04),F,b.seed,1,b.wall);
+ wallQ(D,C,d,c,shade(b.wall,-.04),F,b.seed,1,b.wall);if(b._grit&&!b.house)tagWall(b,D,C,d,c);
  ctx.save();ctx.translate(rx,ry);ctx.scale(s,s);const w=b.w,h=b.h;
  if(b.house){const lng=w>=h,g1=shade(b.col,.12),g2=shade(b.col,-.25);ctx.fillStyle=g1;ctx.fillStyle=lng?(cx<b.x+b.w/2?g1:g1):g1;
   if(lng){ctx.fillStyle=cy<b.y+b.h/2?g1:g2;ctx.fillRect(0,0,w,h/2);ctx.fillStyle=cy<b.y+b.h/2?g2:g1;ctx.fillRect(0,h/2,w,h/2)}else{ctx.fillStyle=cx<b.x+b.w/2?g1:g2;ctx.fillRect(0,0,w/2,h);ctx.fillStyle=cx<b.x+b.w/2?g2:g1;ctx.fillRect(w/2,0,w/2,h)}
   ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=.8;ctx.beginPath();if(lng)for(let y=4;y<h;y+=5){ctx.moveTo(0,y);ctx.lineTo(w,y)}else for(let x=4;x<w;x+=5){ctx.moveTo(x,0);ctx.lineTo(x,h)}ctx.stroke();
   ctx.strokeStyle=shade(b.col,.3);ctx.lineWidth=2;ctx.beginPath();if(lng){ctx.moveTo(2,h/2);ctx.lineTo(w-2,h/2)}else{ctx.moveTo(w/2,2);ctx.lineTo(w/2,h-2)}ctx.stroke();
   ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.strokeRect(.5,.5,w-1,h-1);
-  if(b.seed%3===0){ctx.fillStyle='#6d5a50';ctx.fillRect(w*.7,h*.15,6,6)}ctx.restore();ctx.globalAlpha=1;return}
+  if(b.seed%3===0){ctx.fillStyle='#6d5a50';ctx.fillRect(w*.7,h*.15,6,6)}if(b._grit&&b.seed%4===0)tarp(b,w,h);ctx.restore();ctx.globalAlpha=1;return}
  if(b.frame){ctx.fillStyle='rgba(40,40,44,.85)';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#c8902a';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);ctx.lineWidth=1.2;ctx.beginPath();for(let x=0;x<w;x+=w/5){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(let y=0;y<h;y+=h/4){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke();ctx.fillStyle='#8a6a3a';ctx.fillRect(w*.1,h*.2,w*.3,6);ctx.restore();ctx.globalAlpha=1;return}
  if(b.cont||b.ware||b.bleach){const gr=ctx.createLinearGradient(0,0,w,h);gr.addColorStop(0,shade(b.col,.15));gr.addColorStop(1,shade(b.col,-.15));ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=b.cont?.8:1.2;ctx.beginPath();const st=b.cont?3:7;if(w>h||b.cont)for(let x=st;x<w;x+=st){ctx.moveTo(x,1);ctx.lineTo(x,h-1)}else for(let y=st;y<h;y+=st){ctx.moveTo(1,y);ctx.lineTo(w-1,y)}ctx.stroke();
   ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.strokeRect(.5,.5,w-1,h-1);
-  if(b.ware){ctx.fillStyle='rgba(180,220,240,.35)';for(let x=20;x<w-20;x+=46)ctx.fillRect(x,h/2-8,22,16)}ctx.restore();ctx.globalAlpha=1;return}
- ctx.fillStyle=b.col;ctx.fillRect(0,0,w,h);ctx.globalAlpha=.45;ctx.fillStyle=PAT.grav;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
+  if(b.ware){ctx.fillStyle='rgba(180,220,240,.35)';for(let x=20;x<w-20;x+=46)ctx.fillRect(x,h/2-8,22,16)}
+  if(b._grit&&!b.cont){for(let k=0;k<6;k++){const xx=(((b.seed>>(k*3))&127)/127)*(w-8);const gr=ctx.createLinearGradient(0,0,0,h*.7);gr.addColorStop(0,'rgba(150,70,25,.45)');gr.addColorStop(1,'rgba(150,70,25,0)');ctx.fillStyle=gr;ctx.fillRect(xx,0,4+((b.seed>>k)&3),h*.7)}}ctx.restore();ctx.globalAlpha=1;return}
+ ctx.drawImage(roofCanvas(b),0,0,w,h);
  ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(4,4,w-8,7);ctx.fillRect(4,4,7,h-8);
  ctx.lineWidth=4;ctx.strokeStyle=shade(b.col,.22);ctx.strokeRect(2,2,w-4,h-4);ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.strokeRect(.5,.5,w-1,h-1);ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(4.5,4.5,w-9,h-9);
  if(b.sky){const k=b.sky,gr=ctx.createLinearGradient(k.x,k.y,k.x+k.w,k.y+k.h);gr.addColorStop(0,'#a8cde2');gr.addColorStop(.5,'#456a80');gr.addColorStop(1,'#7fa6bd');ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(k.x+2,k.y+3,k.w,k.h);ctx.fillStyle=gr;ctx.fillRect(k.x,k.y,k.w,k.h);ctx.strokeStyle='#cfd3d6';ctx.lineWidth=1.2;ctx.strokeRect(k.x,k.y,k.w,k.h);ctx.beginPath();for(let x=k.x+8;x<k.x+k.w;x+=8){ctx.moveTo(x,k.y);ctx.lineTo(x,k.y+k.h)}ctx.stroke()}
@@ -96,7 +97,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
  for(const m of holes)if(vis(m.x,m.y)){ctx.fillStyle='#232328';ctx.beginPath();ctx.arc(m.x,m.y,8,0,7);ctx.fill();ctx.strokeStyle='#55565c';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle='rgba(90,90,96,.6)';ctx.lineWidth=.8;ctx.beginPath();for(let o=-5;o<=5;o+=2.5){ctx.moveTo(m.x-5,m.y+o);ctx.lineTo(m.x+5,m.y+o)}ctx.stroke()}
  for(const bl of blocks){const{w,h,inn}=bl;if(!visR(bl.x-8,bl.y-8,w+16,h+16))continue;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(bl.x-2,bl.y-2,w+5,h+5);
-  ctx.fillStyle=bl.park||bl.type==='shore'?PAT.grass:PAT.walk;ctx.fillRect(bl.x,bl.y,w,h);
+  ctx.fillStyle=bl.park||bl.type==='shore'?PAT.grass:PAT.walk;ctx.fillRect(bl.x,bl.y,w,h);gritWalk(bl);
   if(bl.park){ctx.fillStyle=PAT.dirt;ctx.fillRect(bl.x+w/2-9,bl.y,18,h);ctx.fillRect(bl.x,bl.y+h/2-9,w,18);ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,34,0,7);ctx.fill();ctx.fillStyle='#5d8fb0';ctx.beginPath();ctx.arc(bl.x+w/2,bl.y+h/2,18,0,7);ctx.fill();ctx.strokeStyle='#cfc7b5';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(bl.x+w/2-5,bl.y+h/2-6,5,0,7);ctx.fill()}
   else if(bl.type==='res'){ctx.fillStyle=PAT.grass;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);drawLots(bl);ctx.strokeStyle='#e9e4da';ctx.lineWidth=1.6;ctx.beginPath();for(const f of bl.fences){ctx.moveTo(f[0],f[1]);ctx.lineTo(f[2],f[3])}ctx.stroke()}
   else if(bl.type==='lot'||bl.type==='ind'||bl.type==='mall'){ctx.fillStyle=PAT.asp;ctx.fillRect(inn.x,inn.y,inn.w,inn.h);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(inn.x,inn.y,inn.w,inn.h);
@@ -109,6 +110,7 @@ function draw(dt){frame++;litWins=[];if(room){drawRoom(dt);return}
   ctx.strokeStyle='#c4bfb3';ctx.lineWidth=3;ctx.strokeRect(bl.x+1.5,bl.y+1.5,w-3,h-3)}
  for(const al of alleys){if(!visR(al.x,al.y,al.w,al.h))continue;ctx.fillStyle=PAT.asp;ctx.fillRect(al.x,al.y,al.w,al.h);ctx.fillStyle='rgba(10,10,14,.35)';ctx.fillRect(al.x,al.y,al.w,al.h);
   ctx.strokeStyle='rgba(30,28,26,.6)';ctx.lineWidth=2;ctx.beginPath();if(al.v){ctx.moveTo(al.x+al.w/2,al.y);ctx.lineTo(al.x+al.w/2,al.y+al.h)}else{ctx.moveTo(al.x,al.y+al.h/2);ctx.lineTo(al.x+al.w,al.y+al.h/2)}ctx.stroke()}
+ drawDecals(vis);
  for(const p of props)if(vis(p.x,p.y))drawProp(p);
  for(const q of PARCELS)if(!PFOUND.has(q.i)&&vis(q.x,q.y))drawParcel(q);
  drawNight(vis);
